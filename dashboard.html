@@ -384,9 +384,10 @@ td{border-bottom:1px solid var(--grid)}
 .legend i.sw.whigh{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
 .levelnote{font-size:12.5px;color:var(--ink-2);margin:-6px 0 12px}
 /* ===== Editorial layout (30 Nov 2026): a light page, the question and a key chart on top, then the details ===== */
-:root{ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace; --kicker:#0b2545; --link:#0b2545; }
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --kicker:#a9c1e6; --link:#a9c1e6; } }
-:root[data-theme="dark"]{ --kicker:#a9c1e6; --link:#a9c1e6; }
+/* Colors after the reference: deep green for labels, links and buttons, an orange accent, a dark ticker strip */
+:root{ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace; --kicker:#13795b; --link:#13795b; --btn:#13795b; --qm:#dd6b20; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --kicker:#6fd3a6; --link:#6fd3a6; --qm:#f0883e; } }
+:root[data-theme="dark"]{ --kicker:#6fd3a6; --link:#6fd3a6; --qm:#f0883e; }
 :root[data-look="terminal"]{ --kicker:var(--chrome); --link:var(--chrome); }
 body{background:var(--page)}
 .wrap{margin-top:0;padding-top:34px}
@@ -394,18 +395,26 @@ body{background:var(--page)}
 .topbar{background:var(--surface);border-bottom:1px solid var(--border)}
 .topbar-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:8px;margin:0;font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
-.bdot{width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.bdot{width:7px;height:7px;border-radius:50%;background:var(--qm);flex:none}
 .topbar .topright{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
 .topbar .logos{padding:6px 12px;border-radius:8px;box-shadow:none}
 .topbar .lg-fb{width:38px} .topbar .lg-wu{width:104px}
-.ticker{border:0;border-bottom:1px solid var(--border);border-radius:0;margin:0;background:var(--surface);font:500 12px/1.4 var(--mono);letter-spacing:.03em}
-.ticker .tt{padding:8px 0}
+.ticker{border:0;border-radius:0;margin:0;background:#0e1621;color:#e6edf3;font:500 12px/1.4 var(--mono);letter-spacing:.03em}
+.ticker .tt{padding:9px 0}
+.ticker .ti{border-right:1px solid rgba(255,255,255,.12)}
+.ticker .ti .nm{color:#93a1b0}
+.ticker .ti b{color:#fff}
+.ticker .tw{font-weight:650} .ticker .tw.lo{color:#7fb3f2} .ticker .tw.hi{color:#f5a06e} .ticker .tw.no{color:#93a1b0}
+.ticker .up{color:#4ade80} .ticker .down{color:#f87171}
+.ticker .flag{background:rgba(255,255,255,.14);color:#fff}
+a{color:var(--link)}
+button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#fff}
 /* Hero: the question, the dated answer and the key chart */
 .hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:48px;align-items:start;margin:0 0 44px}
 .kicker{margin:0 0 14px;font:600 12px/1.4 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--kicker)}
 .hero h1{margin:0 0 22px;font-size:clamp(36px,5vw,60px);font-weight:800;letter-spacing:-.035em;line-height:1.03;color:var(--ink)}
 :root[data-look="terminal"] .hero h1{font-size:clamp(30px,4vw,46px);text-transform:none;letter-spacing:-.02em}
-.hero h1 .qm{color:var(--red)}
+.hero h1 .qm{color:var(--qm)}
 .hero .lead{margin:0 0 20px;font-size:18.5px;line-height:1.62;color:var(--ink-2)}
 .hero .lead b{color:var(--ink);font-weight:700}
 .jump{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 18px;font-size:15px}
@@ -1018,8 +1027,8 @@ function renderTicker(st){
     if(s.z===undefined) body = '<b style="color:var(--muted)">NO DATA</b>';
     else {
       var zn = zone(s.z), word = {comp:'ALERT LOW', wlow:'WATCH LOW', mid:'NORMAL', whigh:'WATCH HIGH', exh:'ALERT HIGH'}[zn];
-      var col = zn==='comp' || zn==='wlow' ? 'var(--low)' : (zn==='exh' || zn==='whigh' ? 'var(--high)' : 'var(--muted)');
-      body = '<b>'+zfmt(s.z)+'</b> <span style="color:'+col+';font-weight:650">'+word+'</span>'+
+      var cls = zn==='comp' || zn==='wlow' ? 'lo' : (zn==='exh' || zn==='whigh' ? 'hi' : 'no');
+      body = '<b>'+zfmt(s.z)+'</b> <span class="tw '+cls+'">'+word+'</span>'+
              (s.c3!==undefined && s.c3!==null ? ' '+fmtChg(s.c3, s.unit) : '')+
              (s.status!=='real' ? ' <span class="flag">TEST</span>' : '');
     }
