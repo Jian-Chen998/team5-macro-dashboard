@@ -77,9 +77,9 @@ Then load the CSV with **Load data files**. For Team 3, `--windows` picks the wi
 
 ## Using the page
 
-- **The question and the answer**: the page opens with a neutral question, "Is investment risk adequately compensated?", and a dated answer with one line per horizon, written from the data.
+- **The question and the answer**: the page opens with a neutral question, "Is investment risk adequately compensated?", and a dated answer written from the data. Next to it, a key chart shows the bond term premium and the equity risk premium scores over the last 10 years; hover it to read each month. A signal ticker runs along the top.
 - **Two alert levels** (Ron, 20 Nov 2026): a score beyond ±1 is a **Watch**, an early sign; beyond ±1.5 is an **Alert**, the strategy memo's zones. Alert is drawn solid, Watch outlined, Normal gray, and every color comes with a text label. The levels are fixed in advance and do not move with the results.
-- **Long-term and short-term cards**: one card per holding period (years; weeks to months). Each signal shows its score, its level, the date of its reading and how far it lags the newest one (for example "Sep 2026, 2 months behind"). Stock market signals come first in each group.
+- **The eight signals**: one tile per signal, grouped by holding period (long-term: years; short-term: weeks to months). Each tile shows the score, the level, what it means, the date of the reading and how far it lags the newest one (for example "Sep 2026, 2 months behind"). Stock market signals come first in each group.
 - **How often**: the share of the past 120 months each signal spent beyond ±1 and beyond ±1.5, in the Signal details table and as a pooled average above the chart, so a Watch is not read as an alarm.
 - **What this page can and cannot tell you**: what public data supports, what paid data would add, why Team 2 and Team 3 results stay internal, and that the signals are not timing signals.
 - **Signal history**: click a signal in the chart (or select it and press Enter) to open its history below the chart. It draws every date the owner has sent, with no filling between dates. Switch between **Score** and **Level**, pick **1Y / 3Y / 5Y / All**, hover or use the arrow keys to read each point, and open **Show the numbers** for a table. To get a line, send several dates in your CSV; with one date the panel shows a single point.
