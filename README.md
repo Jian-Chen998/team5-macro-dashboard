@@ -89,7 +89,7 @@ Then load the CSV with **Load data files**. For Team 3, `--windows` picks the wi
 - **How each signal is built**: a table of each signal's formula, source, score window and update schedule.
 - **Asset allocation**: pick any two portfolios (reference, suggested or a what-if) to compare their weights, expected return and volatility. A what-if with no solution says so instead of showing weights. **Where the risk comes from** follows the right-hand pick.
 - **Fund report cards**: filter stock or bond funds, sort by return, Sharpe ratio, volatility, alpha or (with benchmarks) active return and information ratio, and tick up to three funds to see them side by side.
-- **Terminal view**: a dark trading-desk look with a scrolling signal ticker and a local clock. The data colors stay the same: blue is low, orange is high, solid for an Alert and outlined for a Watch. The choice is remembered in your browser. **Standard view** switches back.
+- **Terminal view**: a dark trading-desk look with a scrolling signal ticker and a local clock. The data colors stay the same: blue is low, orange is high, solid for an Alert and outlined for a Watch. It lasts for this visit only: the page always opens in the standard view. **Standard view** switches back.
 - **Load data files**: pick one or several CSVs. They are merged.
 - **Preview with placeholder data**: fills empty rows with made-up numbers tagged TEST. Never present these as real.
 - **Show sources and details**: shows owners, planned sources, release IDs and technical columns. They are hidden by default so the page reads cleanly for a portfolio manager.

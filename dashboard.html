@@ -2110,13 +2110,13 @@ function setLook(on){
   var b = document.getElementById('lookBtn');
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   b.textContent = on ? 'Standard view' : 'Terminal view';
-  try{ localStorage.setItem('team5-look', on ? 'terminal' : 'standard'); }catch(e){}
 }
 document.getElementById('lookBtn').addEventListener('click', function(){
   setLook(document.documentElement.getAttribute('data-look')!=='terminal');
   render();
 });
-try{ if(localStorage.getItem('team5-look')==='terminal') setLook(true); }catch(e){}
+// The page always opens in the standard view. Terminal view lasts for this visit only; an older saved choice is cleared.
+try{ localStorage.removeItem('team5-look'); }catch(e){}
 function tickClock(){
   var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
   document.getElementById('clock').textContent = 'LOCAL TIME ' + p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
