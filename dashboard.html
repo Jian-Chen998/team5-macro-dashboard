@@ -385,7 +385,12 @@ td{border-bottom:1px solid var(--grid)}
 .levelnote{font-size:12.5px;color:var(--ink-2);margin:-6px 0 12px}
 /* ===== Editorial layout (30 Nov 2026): a light page, the question and a key chart on top, then the details ===== */
 /* Colors after the reference: deep green for labels, links and buttons, an orange accent, a dark ticker strip */
-:root{ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace; --kicker:#13795b; --link:#13795b; --btn:#13795b; --qm:#dd6b20; }
+:root{ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace; --kicker:#047857; --link:#047857; --btn:#047857; --qm:#dd6b20; }
+/* Background and surfaces after the reference (light theme only): light gray page, white cards, gray borders, near-black text */
+@media (prefers-color-scheme: light){
+  :root:not([data-look="terminal"]):not([data-theme="dark"]){ --page:#f6f8fa; --surface:#ffffff; --raised:#ffffff; --border:#d0d7de; --ink:#1f2328; }
+}
+:root[data-theme="light"]:not([data-look="terminal"]){ --page:#f6f8fa; --surface:#ffffff; --raised:#ffffff; --border:#d0d7de; --ink:#1f2328; }
 @media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --kicker:#6fd3a6; --link:#6fd3a6; --qm:#f0883e; } }
 :root[data-theme="dark"]{ --kicker:#6fd3a6; --link:#6fd3a6; --qm:#f0883e; }
 :root[data-look="terminal"]{ --kicker:var(--chrome); --link:var(--chrome); }
@@ -399,7 +404,7 @@ body{background:var(--page)}
 .topbar .topright{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
 .topbar .logos{padding:6px 12px;border-radius:8px;box-shadow:none}
 .topbar .lg-fb{width:38px} .topbar .lg-wu{width:104px}
-.ticker{border:0;border-radius:0;margin:0;background:#0e1621;color:#e6edf3;font:500 12px/1.4 var(--mono);letter-spacing:.03em}
+.ticker{border:0;border-radius:0;margin:0;background:#1f2328;color:#e6edf3;font:500 12px/1.4 var(--mono);letter-spacing:.03em}
 .ticker .tt{padding:9px 0}
 .ticker .ti{border-right:1px solid rgba(255,255,255,.12)}
 .ticker .ti .nm{color:#93a1b0}
