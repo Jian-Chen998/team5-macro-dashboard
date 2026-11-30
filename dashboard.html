@@ -30,6 +30,9 @@
   --low:#2a78d6; --low-band:rgba(42,120,214,.10);
   --high:#eb6834; --high-band:rgba(235,104,52,.11);
   --mid:#a3a19a; --mid-band:#f0efec;
+  --low-watch:#8ab4e8; --high-watch:#f2a27c;
+  --low-band-w:rgba(42,120,214,.045); --high-band-w:rgba(235,104,52,.05);
+  --low-band-s:rgba(42,120,214,.22); --high-band-s:rgba(235,104,52,.24);
   --up:#006300; --down:#d03b3b;
   --good:#0ca30c; --warning:#fab219;
   --ref:#a3a19a; --sug:#2a78d6;
@@ -53,7 +56,7 @@
     --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
     --low:#3987e5; --low-band:rgba(57,135,229,.16);
     --high:#d95926; --high-band:rgba(217,89,38,.18);
-    --mid:#6d6b65; --mid-band:#262624;
+    --mid:#6d6b65; --mid-band:#262624; --low-watch:#2b5d96; --high-watch:#8e4724; --low-band-w:rgba(57,135,229,.07); --high-band-w:rgba(217,89,38,.08); --low-band-s:rgba(57,135,229,.30); --high-band-s:rgba(217,89,38,.32);
     --up:#0ca30c; --down:#e66767;
     --ref:#6d6b65; --sug:#3987e5;
     --accent:#c3c2b7;
@@ -66,7 +69,7 @@
   --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
   --low:#3987e5; --low-band:rgba(57,135,229,.16);
   --high:#d95926; --high-band:rgba(217,89,38,.18);
-  --mid:#6d6b65; --mid-band:#262624;
+  --mid:#6d6b65; --mid-band:#262624; --low-watch:#2b5d96; --high-watch:#8e4724; --low-band-w:rgba(57,135,229,.07); --high-band-w:rgba(217,89,38,.08); --low-band-s:rgba(57,135,229,.30); --high-band-s:rgba(217,89,38,.32);
   --up:#0ca30c; --down:#e66767;
   --ref:#6d6b65; --sug:#3987e5;
   --accent:#c3c2b7;
@@ -80,7 +83,7 @@
   --grid:#16212c; --axis:#2a3a4a; --border:rgba(125,211,252,.16);
   --low:#3987e5; --low-band:rgba(57,135,229,.16);
   --high:#d95926; --high-band:rgba(217,89,38,.18);
-  --mid:#6d6b65; --mid-band:#0f1820;
+  --mid:#6d6b65; --mid-band:#0f1820; --low-watch:#2b5d96; --high-watch:#8e4724; --low-band-w:rgba(57,135,229,.07); --high-band-w:rgba(217,89,38,.08); --low-band-s:rgba(57,135,229,.30); --high-band-s:rgba(217,89,38,.32);
   --up:#0ca30c; --down:#e66767;
   --ref:#6d6b65; --sug:#3987e5;
   --chrome:#7dd3fc;
@@ -366,6 +369,46 @@ td{border-bottom:1px solid var(--grid)}
   .wrap{margin-top:12px}
   .card,.tile{box-shadow:none}
 }
+
+/* ===== Two alert levels (Ron, 20 Nov 2026): Watch beyond ±1, Alert beyond ±1.5 =====
+   Alert: solid color. Watch: outlined with a light fill. Normal: gray. A text label always goes with the color. */
+.band.wlow,.band.whigh{width:8.3333%}
+.band.wlow{left:25%;background:var(--low-band-w)}
+.band.whigh{right:25%;background:var(--high-band-w)}
+.bar.wlow{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
+.bar.whigh{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
+.reading.wlow i{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
+.reading.whigh i{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
+.legend i.sw.comp{background:var(--low)} .legend i.sw.exh{background:var(--high)} .legend i.sw.mid{background:var(--mid)}
+.legend i.sw.wlow{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
+.legend i.sw.whigh{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
+.levelnote{font-size:12.5px;color:var(--ink-2);margin:-6px 0 12px}
+/* The question, then the dated answer: one line per horizon */
+.takeaway .q{font-size:22px;font-weight:650;letter-spacing:-.018em;line-height:1.25;margin:0 0 12px}
+.takeaway p.main{font-size:15.5px;font-weight:450}
+.takeaway .asof{display:block;font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.takeaway .hz{display:block;margin:0 0 6px}
+.takeaway .hz b{font-weight:650}
+/* Horizon cards: one per holding period */
+.hcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 8px}
+.hcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px}
+:root[data-look="terminal"] .hcard{border-radius:6px}
+.hcard h3{font-size:15px;font-weight:650;margin:0}
+.hcard .hzn{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.hcard .count{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:0 0 6px}
+.hcard ul{list-style:none;margin:0;padding:0}
+.hcard li{display:grid;grid-template-columns:1fr auto 112px;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--grid);font-size:13px}
+.hcard li .nm{font-weight:600}
+.hcard li .sc{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+.hcard li .dt{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.hcard .foot{font-size:12px;color:var(--ink-2);margin:8px 0 0;padding-top:8px;border-top:1px solid var(--grid)}
+.hnote{font-size:12px;color:var(--muted);margin:0 0 16px}
+/* What this page can and cannot tell you */
+.limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.limits ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2)}
+.limits li{margin:4px 0}
+@media (max-width:760px){ .hcards,.limits{grid-template-columns:1fr} .hcard li{grid-template-columns:1fr auto 104px} }
+@media print{ .hcard{box-shadow:none;break-inside:avoid} }
 </style>
 </head>
 <body>
@@ -395,12 +438,14 @@ td{border-bottom:1px solid var(--grid)}
   <div class="banner" id="demoBanner"><b>Layout preview.</b> Rows marked TEST use made-up numbers, not real market values.</div>
 
   <section class="card takeaway">
-    <p class="eyebrow">Key takeaway</p>
+    <p class="eyebrow">The question</p>
+    <p class="q">Is investment risk adequately compensated?</p>
     <p class="main" id="takeaway"></p>
     <p class="minor" id="coverage"></p>
   </section>
 
-  <div class="tiles" id="tiles"></div>
+  <div class="hcards" id="tiles"></div>
+  <p class="hnote">Colors show how unusual today's reading is against its own past, not expected returns.</p>
 
   <section class="card" id="movesCard" hidden>
     <h2>What changed since last month</h2>
@@ -422,17 +467,14 @@ td{border-bottom:1px solid var(--grid)}
 
   <section class="card">
     <h2>Risk signals on one scale</h2>
-    <p class="lede">Each signal is scored against its own history. 0 is normal; beyond &plusmn;<span class="cutv">1.5</span> is unusual. Hover or tab to a row for details; click it, or press Enter, to see its history.</p>
-    <div class="cutctl noprint">
-      <label for="cut">Call a score unusual beyond &plusmn;<b class="cutv">1.5</b></label>
-      <input type="range" id="cut" min="1" max="2.5" step="0.1" value="1.5" aria-describedby="cutNote">
-      <button type="button" id="cutReset" hidden>Back to the memo's &plusmn;1.5</button>
-      <span class="small" id="cutNote">The strategy memo uses &plusmn;1.5. Drag to see which signals cross a stricter or looser line.</span>
-    </div>
+    <p class="lede">Each signal is scored against its own history. 0 is normal. Beyond &plusmn;1 is a <b>Watch</b>, an early sign; beyond &plusmn;1.5 is an <b>Alert</b>, the strategy memo's zones. Both levels are fixed in advance. Hover or tab to a row for details; click it, or press Enter, to see its history.</p>
+    <p class="levelnote" id="levelNote"></p>
     <div class="legend" aria-label="Legend">
-      <span><i style="background:var(--low)"></i><span id="legLow">Unusually low</span></span>
-      <span><i style="background:var(--mid)"></i>Normal range</span>
-      <span><i style="background:var(--high)"></i><span id="legHigh">Unusually high</span></span>
+      <span><i class="sw comp"></i>Alert: low (below &minus;1.5)</span>
+      <span><i class="sw wlow"></i>Watch: low (&minus;1.5 to &minus;1)</span>
+      <span><i class="sw mid"></i>Normal (&minus;1 to +1)</span>
+      <span><i class="sw whigh"></i>Watch: high (+1 to +1.5)</span>
+      <span><i class="sw exh"></i>Alert: high (above +1.5)</span>
     </div>
     <div class="chart" id="chart"></div>
     <div class="history" id="history"></div>
@@ -441,16 +483,45 @@ td{border-bottom:1px solid var(--grid)}
 
   <section class="card">
     <h2>Signal details</h2>
-    <p class="lede">The numbers behind the chart. <span class="up">&#9650; Green</span> means the reading went up and <span class="down">&#9660; red</span> means it went down; the color shows direction, not whether the move is good or bad.</p>
+    <p class="lede">The numbers behind the chart. <span class="up">&#9650; Green</span> means the reading went up and <span class="down">&#9660; red</span> means it went down; the color shows direction, not whether the move is good or bad. "How often" is the share of the past 120 months a signal spent beyond &plusmn;1 and beyond &plusmn;1.5.</p>
     <div class="tablewrap" id="groups"></div>
   </section>
 
   <section class="card" id="heatCard">
     <h2>Signal history at a glance</h2>
-    <p class="lede">Each row is one signal and each column one month. Blue is unusually low and orange unusually high; the stronger the color, the further from normal. Hover or tap a cell to read it. The bottom row marks months when the memo's combined warning was on.</p>
+    <p class="lede">Each row is one signal and each column one month. Blue is low and orange high; the stronger the color, the further from normal (Watch from &plusmn;1, Alert from &plusmn;1.5). Hover or tap a cell to read it. The bottom row marks months when the memo's combined warning was on.</p>
     <div class="heatctl noprint"><span class="seg" role="group" aria-label="Period" id="heatRange"></span></div>
     <div class="heatlegend" aria-hidden="true"><span>&minus;3</span><i id="heatGrad"></i><span>+3</span><span class="small" style="display:inline;margin-left:10px">Blank: no data that month</span></div>
     <div class="heat" id="heat"></div>
+  </section>
+
+  <section class="card" id="limitsCard">
+    <h2>What this page can and cannot tell you</h2>
+    <p class="lede">The signals compare today's market prices with their own history. They are one input to First Bank's investment process, not a forecast and not investment advice.</p>
+    <div class="limits">
+      <div>
+        <p class="eyebrow">It can</p>
+        <ul>
+          <li>Show how unusual each signal is today against its own past, all on one scale.</li>
+          <li>Separate the long-term pay for holding risk (years) from short-term market stress (weeks to months).</li>
+          <li>Update itself every weekday from public data, with a date on every reading.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow">It cannot</p>
+        <ul>
+          <li>Say when prices will move. These are valuation and stress signals, not timing signals.</li>
+          <li>Promise that an unusual reading ends soon. For example, <span id="limErp">the equity risk premium stayed low for much of the past decade</span>, a decade in which US stocks rose strongly.</li>
+          <li>Show First Bank's own fund and allocation results. Those use restricted data and stay internal (see below).</li>
+        </ul>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Public data only.</b> FRED, Robert Shiller's CAPE data and the Kenneth French Data Library. Paid sources would add longer or richer series: FRED keeps only 3 years of ICE BofA corporate bond spreads, so we use Moody's Baa spread, which starts in 1986.</li>
+      <li><b>Team 2 and Team 3 results stay internal.</b> They are built from Team 1's restricted data (CRSP through WRDS), which cannot be published. The panels below show illustrative samples only.</li>
+      <li><b>Fixed rules.</b> The two levels, the scoring windows and the formulas are set in advance and do not change with the results. Every change is recorded in the public code history, and each reading shows its date and data version.</li>
+      <li><b>Not yet validated.</b> Team 4 has not checked these numbers yet. Until it does, each one is marked "Pending review".</li>
+    </ul>
   </section>
 
   <section class="card">
@@ -494,8 +565,13 @@ td{border-bottom:1px solid var(--grid)}
 <script>
 // ---------- Configuration ----------
 // what: one line on what the signal measures. low/high: what an unusual reading means,
-// taken from the strategy memo where it says so.
+// taken from the strategy memo where it says so. Stock market signals come first in each group (Ron, 20 Nov 2026).
 var ENGINES = [
+  {id:'erp', group:'long', name:'Equity risk premium', owner:'C', unit:'decimal',
+   source:'Shiller CAPE earnings yield minus FRED DGS10',
+   what:'Expected stock return over Treasuries.',
+   low:'Stocks pay unusually little over bonds. Per the memo, equities may not compensate for their risk.',
+   high:'Stocks pay unusually much over bonds.'},
   {id:'real_rate', group:'long', name:'Real interest rate', owner:'D', unit:'decimal',
    source:'FRED DGS10 minus 12-month CPI inflation (CPIAUCSL); score over 36 months',
    what:'Treasury yield after inflation.',
@@ -511,11 +587,6 @@ var ENGINES = [
    what:'Extra pay for holding long-term bonds.',
    low:'Investors accept unusually little pay for long bonds. Per the memo, demand for long bonds is strong.',
    high:'Investors demand unusually high pay to hold long bonds.'},
-  {id:'erp', group:'long', name:'Equity risk premium', owner:'C', unit:'decimal',
-   source:'Shiller CAPE earnings yield minus FRED DGS10',
-   what:'Expected stock return over Treasuries.',
-   low:'Stocks pay unusually little over bonds. Per the memo, equities may not compensate for their risk.',
-   high:'Stocks pay unusually much over bonds.'},
   {id:'volatility', group:'short', name:'Stock market volatility (VIX)', owner:'C', unit:'index',
    source:'FRED VIXCLS, monthly average; downside score as in the strategy memo, Sep 22, 2026',
    what:'Expected swings in stock prices.',
@@ -568,13 +639,12 @@ var DEMO = {
 // ---------- State ----------
 var rows = parseCSV(DEFAULT_CSV);
 var demoOn = false;
-// Cutoff for "unusual". The memo uses 1.5; the slider changes it for this view only.
-var MEMO_CUT = 1.5, CUT = MEMO_CUT;
-// False while the slider is dragged, so bars move at once instead of regrowing from zero.
+// Two fixed levels (Ron, 20 Nov 2026): beyond ±1 is a Watch, beyond ±1.5 an Alert, the memo's zones.
+// They are set in advance and never move with the results.
+var WATCH = 1, ALERT = 1.5, CUT = ALERT;
+// False while redrawing without motion, so bars move at once instead of regrowing from zero.
 var animate = true;
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function cutTxt(){ return CUT.toFixed(1); }
-function memoCut(){ return Math.abs(CUT - MEMO_CUT) < 1e-9; }
 function refocus(sel){ var n = document.querySelector(sel); if(n) n.focus(); }
 function cssq(s){ return window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'); }
 
@@ -616,9 +686,17 @@ function latest(){
 }
 function get(m, id, metric){ return m[id+'|'+metric]; }
 
-function zone(z){ return z < -CUT ? 'comp' : (z > CUT ? 'exh' : 'mid'); }
-function zoneLabel(z){ return z < -CUT ? 'Unusually low' : (z > CUT ? 'Unusually high' : 'Normal'); }
-function meaning(e, z){ return z < -CUT ? e.low : (z > CUT ? e.high : 'Within its normal range.'); }
+// Five zones: Alert low (comp), Watch low (wlow), Normal (mid), Watch high (whigh), Alert high (exh).
+function zone(z){ return z < -ALERT ? 'comp' : (z < -WATCH ? 'wlow' : (z > ALERT ? 'exh' : (z > WATCH ? 'whigh' : 'mid'))); }
+function level(z){ var a = Math.abs(z); return a > ALERT ? 'alert' : (a > WATCH ? 'watch' : 'normal'); }
+function zoneLabel(z){ var l = level(z); return l==='normal' ? 'Normal' : (l==='alert' ? 'Alert' : 'Watch')+(z < 0 ? ' (low)' : ' (high)'); }
+function meaning(e, z){
+  var l = level(z);
+  if(l==='alert') return z < 0 ? e.low : e.high;
+  if(l==='watch') return z < 0 ? 'Below its usual range, not yet unusual.' : 'Above its usual range, not yet unusual.';
+  return 'Within its normal range.';
+}
+function firstSentence(t){ var s = String(t), i = s.indexOf('. '); return i < 0 ? s : s.slice(0, i+1); }
 function sign(v){ return v>0?'+':(v<0?'−':''); }
 function zfmt(v){ return sign(v) + Math.abs(v).toFixed(2); }
 // Direction colors: green with an up arrow for a rise, red with a down arrow for a fall.
@@ -692,40 +770,57 @@ function render(){
     (checked===real.length ? '✓ All numbers checked by Team 4' :
      (real.length-checked===1 ? '1 number' : (real.length-checked)+' numbers')+' pending Team 4 review');
 
-  // takeaway: lead with what needs attention, read from real rows only
-  var flagged = real.filter(function(s){ return zone(s.z)!=='mid'; });
-  var t = !real.length ? 'No signal has data yet.' : (!flagged.length ? 'No signal is outside its normal range.' :
-    'Worth attention: ' + flagged.map(function(s){
-      return s.e.name+' is '+zoneLabel(s.z).toLowerCase()+' (score '+zfmt(s.z)+'). '+meaning(s.e, s.z);
-    }).join(' '));
-  document.getElementById('takeaway').textContent = t;
+  // The answer under the question: one line per horizon, read from real rows only.
+  var byId = {}; st.forEach(function(s){ byId[s.e.id] = s; });
+  var newest = dates.length ? dates[dates.length-1] : '';
+  var HZ = {long:'Long-term (years)', short:'Short-term (weeks to months)'};
+  var lines = Object.keys(GROUPS).map(function(g){
+    var mine = real.filter(function(s){ return s.e.group===g; });
+    if(!mine.length) return '<span class="hz"><b>'+HZ[g]+':</b> no data yet.</span>';
+    var al = mine.filter(function(s){ return level(s.z)==='alert'; }), wa = mine.filter(function(s){ return level(s.z)==='watch'; });
+    var t = al.length ? al.map(function(s){
+      var m = firstSentence(meaning(s.e, s.z));
+      return esc(s.e.name)+' '+zfmt(s.z)+' (Alert): '+esc(m.charAt(0).toLowerCase()+m.slice(1));
+    }).join(' ') : 'No Alert.';
+    if(wa.length) t += ' On Watch: '+wa.map(function(s){ return esc(SHORT[s.e.id])+' '+zfmt(s.z); }).join(', ')+'.';
+    if(!al.length && !wa.length) t = 'All '+mine.length+' signals are in the normal range.';
+    return '<span class="hz"><b>'+HZ[g]+':</b> '+t+'</span>';
+  });
+  document.getElementById('takeaway').innerHTML = !real.length ? 'No signal has data yet.' :
+    '<span class="asof">As of '+esc(prettyDate(newest))+'</span>'+lines.join('');
+  var rel = real.map(function(s){ return s.release; }).filter(Boolean).sort();
   var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far; the others are waiting for data.' : 'Based on all '+ENGINES.length+' signals.';
+  if(rel.length) cov += ' Data version '+rel[rel.length-1]+'; each reading shows its own date.';
   if(notReal.length) cov += ' '+notReal.length+' '+(notReal.length===1?'row uses':'rows use')+' test or placeholder data and '+(notReal.length===1?'is':'are')+' left out.';
-  if(!memoCut()) cov += ' Using a custom cutoff of ±'+cutTxt()+'; the strategy memo uses ±1.5.';
   document.getElementById('coverage').textContent = cov;
 
-  // cutoff slider labels and legend
-  Array.prototype.forEach.call(document.querySelectorAll('.cutv'), function(n){ n.textContent = cutTxt(); });
-  document.getElementById('cutReset').hidden = memoCut();
-  document.getElementById('cutNote').textContent = memoCut()
-    ? 'The strategy memo uses ±1.5. Drag to see which signals cross a stricter or looser line.'
-    : 'Custom cutoff for this view only. The memo\'s zones are defined at ±1.5.';
-  document.getElementById('legLow').textContent = 'Unusually low (below −'+cutTxt()+(memoCut()?', the memo\'s compression zone':'')+')';
-  document.getElementById('legHigh').textContent = 'Unusually high (above +'+cutTxt()+(memoCut()?', the memo\'s exhaustion zone':'')+')';
+  // How often a signal is beyond each level: past 120 complete months, real signals pooled.
+  var pool = {n:0, w:0, a:0};
+  real.forEach(function(s){ var b = baseRate(s.e.id); if(b){ pool.n += b.n; pool.w += b.nw; pool.a += b.na; } });
+  document.getElementById('levelNote').textContent = pool.n ? 'Over the past 10 years, a signal was beyond ±1 in '+Math.round(100*pool.w/pool.n)+
+    '% of months and beyond ±1.5 in '+Math.round(100*pool.a/pool.n)+'% on average (a normal bell curve gives 32% and 13%). A Watch is common and is not an alarm.' : '';
 
-  // stat tiles
-  var vol = st[4], cr = st[7];
+  // Horizon cards: long-term and short-term, each signal with its level, its date and any lag.
+  var vol = byId.volatility, cr = byId.credit;
   var jointReady = vol.z!==undefined && cr.z!==undefined && vol.status==='real' && cr.status==='real';
-  var jointOn = jointReady && vol.z < -CUT && cr.z < -CUT;
-  var nLow = real.filter(function(s){return zone(s.z)==='comp';}).length, nHigh = real.filter(function(s){return zone(s.z)==='exh';}).length;
-  var cnt = function(n){ return '<span class="cnt" data-n="'+n+'">'+n+'</span>'; };
-  var tiles = document.getElementById('tiles');
-  tiles.innerHTML =
-    tile('Signals with data', cnt(real.length)+' <small>of '+ENGINES.length+'</small>', 'Real readings only') +
-    tile('<span class="key" style="background:var(--low)"></span>Unusually low', cnt(nLow), 'Below −'+cutTxt()) +
-    tile('<span class="key" style="background:var(--high)"></span>Unusually high', cnt(nHigh), 'Above +'+cutTxt()) +
-    tile('Combined warning', jointReady ? (jointOn ? 'On' : 'Off') : '—', jointReady ? 'Low VIX and tight credit together' : 'Needs VIX and credit data');
-  countUp(tiles);
+  var jointOn = jointReady && vol.z < -ALERT && cr.z < -ALERT;
+  var HZN = {long:['Long-term','Years: what markets pay investors to hold risk.'], short:['Short-term','Weeks to months: market stress that can change quickly.']};
+  document.getElementById('tiles').innerHTML = Object.keys(GROUPS).map(function(g){
+    var mine = st.filter(function(s){ return s.e.group===g; }), cnt = {alert:0, watch:0, normal:0};
+    mine.forEach(function(s){ if(s.z!==undefined && s.status==='real') cnt[level(s.z)]++; });
+    var items = mine.map(function(s){
+      var has = s.z!==undefined, b = has && s.status==='real' ? baseRate(s.e.id) : null;
+      var tip = b ? 'Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months' : '';
+      return '<li'+(tip ? ' title="'+esc(tip)+'"' : '')+'><span class="nm">'+esc(SHORT[s.e.id])+'</span>'+
+        '<span class="sc">'+(has ? zfmt(s.z)+(s.status!=='real' ? ' TEST' : '') : '—')+'</span>'+
+        (has ? '<span class="reading '+zone(s.z)+'"><i></i>'+zoneLabel(s.z)+'</span>' : '<span class="small">No data yet</span>')+
+        (has && s.date ? '<span class="dt">'+esc(asofText(s, newest))+'</span>' : '')+'</li>';
+    }).join('');
+    var foot = g==='short' ? '<p class="foot">The memo\'s combined warning (unusually low VIX and unusually tight credit at once): <b>'+
+      (jointReady ? (jointOn ? 'On' : 'Off') : 'waiting for data')+'</b></p>' : '';
+    return '<section class="hcard"><h3>'+HZN[g][0]+'</h3><p class="hzn">'+HZN[g][1]+'</p>'+
+      '<p class="count">'+cnt.alert+' Alert · '+cnt.watch+' Watch · '+cnt.normal+' Normal</p><ul>'+items+'</ul>'+foot+'</section>';
+  }).join('');
 
   renderTicker(st);
   renderChart(st);
@@ -743,6 +838,10 @@ function render(){
   } else {
     j.innerHTML = '<b>Combined warning (calm markets and tight credit): waiting for data.</b> The memo treats unusually low VIX together with unusually tight credit spreads as a warning sign; it needs both signals.';
   }
+  // Limits card: how long the equity risk premium has spent on Alert (low), read from the data.
+  var erpM = monthlyZ('erp').filter(function(p){ return p.full; }).slice(-120), limEl = document.getElementById('limErp');
+  if(limEl && erpM.length >= 24) limEl.textContent = 'the equity risk premium was on Alert (low) in '+
+    Math.round(100*erpM.filter(function(p){ return p.v < -ALERT; }).length/erpM.length)+'% of the past '+erpM.length+' months';
   renderAllocation();
   renderFunds();
 }
@@ -757,7 +856,7 @@ function renderChart(st){
     h += '<div class="cgroup">'+GROUPS[g]+'</div>';
     st.forEach(function(s, i){
       if(s.e.group!==g) return;
-      var has = s.z!==undefined, inner = '<span class="band low"></span><span class="band high"></span>';
+      var has = s.z!==undefined, inner = '<span class="band low"></span><span class="band wlow"></span><span class="band whigh"></span><span class="band high"></span>';
       for(var k=0;k<=6;k++) if(k!==3) inner += '<span class="gl" style="left:'+(k/6*100)+'%"></span>';
       inner += '<span class="zero"></span>';
       if(has){
@@ -781,9 +880,9 @@ function renderChart(st){
   var ax = '';
   for(var k=-3;k<=3;k++) ax += '<span style="left:'+((k+3)/6*100)+'%">'+(k>0?'+':(k<0?'−':''))+Math.abs(k)+'</span>';
   h += '<div class="axisrow"><div></div><div class="axis">'+ax+'</div></div>'+
-       '<div class="axisrow"><div></div><div class="zonenames"><span style="left:0">Unusually low</span><span style="left:50%;transform:translateX(-50%)">Normal</span><span style="right:0">Unusually high</span></div></div>';
+       '<div class="axisrow"><div></div><div class="zonenames"><span style="left:0">Alert</span><span style="left:29.17%;transform:translateX(-50%)">Watch</span>'+
+       '<span style="left:50%;transform:translateX(-50%)">Normal</span><span style="left:70.83%;transform:translateX(-50%)">Watch</span><span style="right:0">Alert</span></div></div>';
   var el = document.getElementById('chart');
-  el.style.setProperty('--bandw', ((3 - CUT) / 6 * 100) + '%');
   el.innerHTML = h;
   growBars(el);
   Array.prototype.forEach.call(el.querySelectorAll('.crow'), function(r){
@@ -839,8 +938,8 @@ function renderTicker(st){
     var body;
     if(s.z===undefined) body = '<b style="color:var(--muted)">NO DATA</b>';
     else {
-      var zn = zone(s.z), word = zn==='comp' ? 'LOW' : (zn==='exh' ? 'HIGH' : 'NORMAL');
-      var col = zn==='comp' ? 'var(--low)' : (zn==='exh' ? 'var(--high)' : 'var(--muted)');
+      var zn = zone(s.z), word = {comp:'ALERT LOW', wlow:'WATCH LOW', mid:'NORMAL', whigh:'WATCH HIGH', exh:'ALERT HIGH'}[zn];
+      var col = zn==='comp' || zn==='wlow' ? 'var(--low)' : (zn==='exh' || zn==='whigh' ? 'var(--high)' : 'var(--muted)');
       body = '<b>'+zfmt(s.z)+'</b> <span style="color:'+col+';font-weight:650">'+word+'</span>'+
              (s.c3!==undefined && s.c3!==null ? ' '+fmtChg(s.c3, s.unit) : '')+
              (s.status!=='real' ? ' <span class="flag">TEST</span>' : '');
@@ -897,6 +996,33 @@ function monthlyZ(id){
   });
   return Object.keys(b).sort().map(function(k){ return b[k]; });
 }
+// How often a signal was beyond each level: the share of its last 120 complete months.
+function baseRate(id){
+  var full = monthlyZ(id).filter(function(p){ return p.full; }).slice(-120);
+  if(full.length < 24) return null;
+  var nw = full.filter(function(p){ return Math.abs(p.v) > WATCH; }).length, na = full.filter(function(p){ return Math.abs(p.v) > ALERT; }).length;
+  return {n:full.length, nw:nw, na:na, w:nw/full.length, a:na/full.length};
+}
+// How far a reading is behind the newest one: months for monthly sources, days for daily ones.
+function lagText(d, newest){
+  if(!d || !newest) return '';
+  if(d.length===7){
+    var gap = monthIndex(newest.slice(0,7)) - monthIndex(d);
+    return gap >= 1 ? gap+' month'+(gap>1?'s':'')+' behind' : '';
+  }
+  var days = Math.round((toTime(newest) - toTime(d)) / 864e5);
+  return days >= 3 ? days+' days behind' : '';
+}
+// "As of 25 Nov 2026" or "Sep 2026, 2 months behind": the date of a reading and its lag.
+function asofText(s, newest){
+  var lag = lagText(s.date, newest);
+  var t = s.date.length===7 ? monthName(s.date) : (s.mtd!==undefined ? 'Month to date through ' : 'As of ')+prettyDate(s.date);
+  return t + (lag ? ', '+lag : '');
+}
+function newestDate(st){
+  var d = st.filter(function(s){ return s.status==='real' && s.date; }).map(function(s){ return s.date; }).sort();
+  return d.length ? d[d.length-1] : '';
+}
 // Score change from the previous month to the latest one.
 function monthMove(id){
   var s = monthlyZ(id);
@@ -916,9 +1042,10 @@ function curveRegime(d10, d2){
 }
 
 function renderTable(st){
-  var html = '<table><thead><tr><th>Signal</th><th class="num">Today</th><th class="num">Score</th><th class="num">3-month change</th><th class="num">1-year change</th><th>Reading</th><th>What it means</th></tr></thead><tbody>';
+  var newest = newestDate(st);
+  var html = '<table><thead><tr><th>Signal</th><th class="num">Today</th><th class="num">Score</th><th class="num">How often (10 yrs): ±1 / ±1.5</th><th class="num">3-month change</th><th class="num">1-year change</th><th>Reading</th><th>What it means</th></tr></thead><tbody>';
   Object.keys(GROUPS).forEach(function(g){
-    html += '<tr class="grouprow"><td colspan="7">'+GROUPS[g]+'</td></tr>';
+    html += '<tr class="grouprow"><td colspan="8">'+GROUPS[g]+'</td></tr>';
     st.filter(function(s){return s.e.group===g;}).forEach(function(s){
       var has = s.z!==undefined, zn = has ? zone(s.z) : '';
       var mv = has && s.status==='real' ? monthMove(s.e.id) : null;
@@ -932,9 +1059,12 @@ function renderTable(st){
         (s.zs!==undefined ? '<span class="small detail">Usual (non-downside) score: '+zfmt(s.zs)+'</span>' : '')+'</td>'+
         '<td class="num">'+fmtLevel(s.lv, s.unit)+
           (s.mtd!==undefined ? '<span class="small mtd" title="Average of '+s.mtd+' trading days this month, through '+esc(prettyDate(s.date))+'. Final at month end.">MTD to '+esc(dayMonth(s.date))+'</span>'
-                             : (has && s.date ? '<span class="small asof" title="Data date of this reading">'+esc(prettyDate(s.date))+'</span>' : ''))+'</td>'+
+                             : (has && s.date ? '<span class="small asof" title="Data date of this reading">'+esc(prettyDate(s.date))+'</span>' : ''))+
+          (has && lagText(s.date, newest) ? '<span class="small">'+esc(lagText(s.date, newest))+'</span>' : '')+'</td>'+
         '<td class="num">'+(has?'<b>'+zfmt(s.z)+'</b>':'—')+
           (mv ? '<span class="small" title="Score change from '+esc(monthName(mv.from.month))+'">'+colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+' vs '+MONTHS[+mv.from.month.slice(5,7)-1]+'</span>' : '')+'</td>'+
+        '<td class="num">'+(function(){ var b = has && s.status==='real' ? baseRate(s.e.id) : null;
+          return b ? Math.round(b.w*100)+'% / '+Math.round(b.a*100)+'%' : '—'; })()+'</td>'+
         '<td class="num">'+fmtChg(s.c3, s.unit)+'</td><td class="num">'+fmtChg(s.c1, s.unit)+'</td>'+
         '<td>'+(has?'<span class="reading '+zn+'"><i></i>'+zoneLabel(s.z)+'</span>'+
           (s.pct!==undefined && s.status==='real' ? '<span class="small">'+esc(pctText(s.pct, s.e.id))+'</span>' : ''):'<span class="small">No data yet</span>')+'</td>'+
@@ -1154,7 +1284,7 @@ function renderHistory(){
   else if(every.length===1) note = 'One reading so far ('+prettyDate(every[0].date)+'). The line appears once more dates are sent.';
   else note = pts.length+' readings from '+prettyDate(pts[0].date)+' to '+prettyDate(pts[pts.length-1].date)+'.'+(pts.length<every.length ? ' '+every.length+' in total.' : '');
   if(every.some(function(p){ return p.status!=='real'; })) note += ' Includes test or placeholder data, not real history.';
-  if(isZ && every.length) note += ' Shaded areas are beyond ±'+cutTxt()+'.';
+  if(isZ && every.length) note += ' Light shading: Watch (beyond ±1). Darker shading: Alert (beyond ±1.5).';
   h += '<p class="small" style="margin:6px 0 0">'+esc(note)+'</p>';
   if(pts.length){
     h += '<details class="numbers"><summary>Show the numbers</summary><div class="tablewrap"><table style="min-width:0;max-width:440px"><thead><tr><th>Date</th><th class="num">'+(isZ?'Score':'Level')+'</th><th>Data</th></tr></thead><tbody>'+
@@ -1201,10 +1331,12 @@ function drawHistory(){
   var Y = function(v){ return mt + (hi-v)/(hi-lo)*ph; };
   var s = '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">';
   if(isZ){
-    s += '<rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+(Y(CUT)-mt)+'" style="fill:var(--high-band)"/>'+
-         '<rect x="'+ml+'" y="'+Y(-CUT)+'" width="'+pw+'" height="'+(mt+ph-Y(-CUT))+'" style="fill:var(--low-band)"/>'+
-         '<text x="'+(ml+6)+'" y="'+(mt+13)+'">Unusually high</text>'+
-         '<text x="'+(ml+6)+'" y="'+(mt+ph-6)+'">Unusually low</text>';
+    s += '<rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+(Y(ALERT)-mt)+'" style="fill:var(--high-band)"/>'+
+         '<rect x="'+ml+'" y="'+Y(ALERT)+'" width="'+pw+'" height="'+(Y(WATCH)-Y(ALERT))+'" style="fill:var(--high-band-w)"/>'+
+         '<rect x="'+ml+'" y="'+Y(-WATCH)+'" width="'+pw+'" height="'+(Y(-ALERT)-Y(-WATCH))+'" style="fill:var(--low-band-w)"/>'+
+         '<rect x="'+ml+'" y="'+Y(-ALERT)+'" width="'+pw+'" height="'+(mt+ph-Y(-ALERT))+'" style="fill:var(--low-band)"/>'+
+         '<text x="'+(ml+6)+'" y="'+(mt+13)+'">Alert (high)</text>'+
+         '<text x="'+(ml+6)+'" y="'+(mt+ph-6)+'">Alert (low)</text>';
   }
   ticks.forEach(function(v){
     var y = Y(v);
@@ -1221,7 +1353,7 @@ function drawHistory(){
     s += '<path d="'+pts.map(function(p, i){ return (i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+
          '" style="fill:none;stroke:var(--ink-2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round'+(test?';stroke-dasharray:5 4':'')+'"/>';
   }
-  var dot = function(p){ return isZ ? 'var(--'+({comp:'low', exh:'high', mid:'mid'})[zone(p.v)]+')' : 'var(--ink-2)'; };
+  var dot = function(p){ return isZ ? 'var(--'+({comp:'low', wlow:'low-watch', mid:'mid', whigh:'high-watch', exh:'high'})[zone(p.v)]+')' : 'var(--ink-2)'; };
   if(pts.length <= 36) pts.forEach(function(p, i){
     if(i < pts.length-1) s += '<circle cx="'+X(p.t)+'" cy="'+Y(p.v)+'" r="4" style="fill:'+dot(p)+';stroke:var(--surface);stroke-width:2"/>';
   });
@@ -1859,23 +1991,15 @@ document.getElementById('tplBtn').addEventListener('click', function(){
   download('dashboard_template.csv', ex);
 });
 document.getElementById('expBtn').addEventListener('click', function(){
-  var m = latest(), out = ['signal,today,unit,score,chg_3m,chg_1y,reading,what_it_means,data_status,checked_by_team4,date,release_id,unusual_cutoff'];
+  var m = latest(), out = ['signal,today,unit,score,chg_3m,chg_1y,reading,what_it_means,data_status,checked_by_team4,date,release_id,levels'];
   var q = function(s){ return '"'+String(s).replace(/"/g,'""')+'"'; };
   ENGINES.forEach(function(e){
     var s = state(e,m); if(s.z===undefined) return;
-    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,zoneLabel(s.z),q(meaning(e,s.z)),s.status,s.validated,s.date,s.release,cutTxt()].join(','));
+    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,zoneLabel(s.z),q(meaning(e,s.z)),s.status,s.validated,s.date,s.release,q('Watch beyond ±1; Alert beyond ±1.5')].join(','));
   });
   download('dashboard_export.csv', out.join('\n')+'\n');
 });
 document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
-// Cutoff slider: redraw without animations so the bars follow the slider.
-function setCut(v){
-  CUT = Math.round(v*10)/10;
-  document.getElementById('cut').value = CUT;
-  animate = false; render(); animate = true;
-}
-document.getElementById('cut').addEventListener('input', function(){ setCut(+this.value); });
-document.getElementById('cutReset').addEventListener('click', function(){ setCut(MEMO_CUT); refocus('#cut'); });
 var resizeTimer;
 window.addEventListener('resize', function(){
   clearTimeout(resizeTimer);

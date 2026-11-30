@@ -77,15 +77,19 @@ Then load the CSV with **Load data files**. For Team 3, `--windows` picks the wi
 
 ## Using the page
 
+- **The question and the answer**: the page opens with a neutral question, "Is investment risk adequately compensated?", and a dated answer with one line per horizon, written from the data.
+- **Two alert levels** (Ron, 20 Nov 2026): a score beyond ±1 is a **Watch**, an early sign; beyond ±1.5 is an **Alert**, the strategy memo's zones. Alert is drawn solid, Watch outlined, Normal gray, and every color comes with a text label. The levels are fixed in advance and do not move with the results.
+- **Long-term and short-term cards**: one card per holding period (years; weeks to months). Each signal shows its score, its level, the date of its reading and how far it lags the newest one (for example "Sep 2026, 2 months behind"). Stock market signals come first in each group.
+- **How often**: the share of the past 120 months each signal spent beyond ±1 and beyond ±1.5, in the Signal details table and as a pooled average above the chart, so a Watch is not read as an alarm.
+- **What this page can and cannot tell you**: what public data supports, what paid data would add, why Team 2 and Team 3 results stay internal, and that the signals are not timing signals.
 - **Signal history**: click a signal in the chart (or select it and press Enter) to open its history below the chart. It draws every date the owner has sent, with no filling between dates. Switch between **Score** and **Level**, pick **1Y / 3Y / 5Y / All**, hover or use the arrow keys to read each point, and open **Show the numbers** for a table. To get a line, send several dates in your CSV; with one date the panel shows a single point.
-- **What changed since last month**: the three signals whose score moved most since the previous month, and whether any crossed into an unusual zone.
+- **What changed since last month**: the three signals whose score moved most since the previous month, and whether any crossed into a new level (Watch or Alert).
 - **Signal details extras**: under each score, its change since last month; under each reading, its percentile in plain words ("Higher than 98% of the past 10 years"); for the yield curve, the regime over the last 3 months (bull or bear, steepening or flattening).
 - **Signal history at a glance**: a heatmap with one row per signal and one column per month (5Y, 10Y, 20Y or All), colored like the main chart, plus a row marking months when the memo's combined warning (low VIX and tight credit) was on.
 - **How each signal is built**: a table of each signal's formula, source, score window and update schedule.
-- **Cutoff slider**: changes the score that counts as unusual (1.0 to 2.5; the memo uses 1.5). The chart, takeaway, counts and combined warning update together, and the page says when a custom cutoff is in use. It applies to this view only and resets on reload.
 - **Asset allocation**: pick any two portfolios (reference, suggested or a what-if) to compare their weights, expected return and volatility. A what-if with no solution says so instead of showing weights. **Where the risk comes from** follows the right-hand pick.
 - **Fund report cards**: filter stock or bond funds, sort by return, Sharpe ratio, volatility, alpha or (with benchmarks) active return and information ratio, and tick up to three funds to see them side by side.
-- **Terminal view**: a dark trading-desk look with a scrolling signal ticker and a local clock. The data colors stay the same: blue is unusually low, orange is unusually high. The choice is remembered in your browser. **Standard view** switches back.
+- **Terminal view**: a dark trading-desk look with a scrolling signal ticker and a local clock. The data colors stay the same: blue is low, orange is high, solid for an Alert and outlined for a Watch. The choice is remembered in your browser. **Standard view** switches back.
 - **Load data files**: pick one or several CSVs. They are merged.
 - **Preview with placeholder data**: fills empty rows with made-up numbers tagged TEST. Never present these as real.
 - **Show sources and details**: shows owners, planned sources, release IDs and technical columns. They are hidden by default so the page reads cleanly for a portfolio manager.
