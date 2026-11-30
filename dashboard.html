@@ -438,34 +438,76 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .keycard h2{margin:14px 0 8px;font-size:21px;font-weight:750;letter-spacing:-.02em;line-height:1.22}
 .kc-text{margin:0 0 12px;font-size:14.5px;line-height:1.55;color:var(--ink-2)}
 .kc-link{margin:0;font-size:14.5px}
-/* The eight signals: one tile each, grouped by holding period */
-.desk{margin:0 0 30px}
-.desk-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 18px;margin:0 0 14px}
-.desk-head .kicker{margin:0}
-.desk-head .small{display:inline}
-.hgroup{margin:0 0 20px}
-.hgroup-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 10px}
-.hgroup-head h3{margin:0;font-size:19px;font-weight:750;letter-spacing:-.015em}
-.hgroup-head .hzn{font-size:13px;color:var(--muted)}
-.hgroup-head .count{margin-left:auto;font:600 11.5px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
-.sigs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.sig{position:relative;margin:0;padding:14px 14px 12px 18px;background:var(--surface);border:1px solid var(--border);border-radius:4px}
-.sig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--mid)}
-.sig.z-comp::before{background:var(--low)} .sig.z-exh::before{background:var(--high)}
-.sig.z-wlow::before{background:repeating-linear-gradient(180deg,var(--low) 0 6px,transparent 6px 10px)}
-.sig.z-whigh::before{background:repeating-linear-gradient(180deg,var(--high) 0 6px,transparent 6px 10px)}
-.sig.z-none::before{background:var(--grid)}
-.sig.z-comp{background:linear-gradient(var(--low-band-w),var(--low-band-w)),var(--surface)}
-.sig.z-exh{background:linear-gradient(var(--high-band-w),var(--high-band-w)),var(--surface)}
-.sg-name{margin:0 0 10px;font:600 11px/1.35 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.sg-score{margin:0 0 8px;font-size:32px;font-weight:750;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
-.sg-tag{margin:0 0 8px}
-.sg-mean{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--ink-2)}
-.sg-date{margin:0;font-size:11.5px;color:var(--muted)}
-.hfoot{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
-.interp{border-top:1px solid var(--border);padding-top:16px;margin-top:4px}
-.interp .kicker{margin:0 0 6px}
-.interp p:last-child{margin:0;max-width:860px;font-size:15px;line-height:1.6;color:var(--ink-2)}
+/* Status text colors: darker than the data colors so words stay readable */
+:root{ --low-ink:#0a5bb5; --high-ink:#b4440e; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --low-ink:#79b8ff; --high-ink:#ffa657; } }
+:root[data-theme="dark"], :root[data-look="terminal"]{ --low-ink:#79b8ff; --high-ink:#ffa657; }
+/* A frame with corner marks, for the signal desk and the key chart */
+.frame{position:relative;border:1px solid var(--ink);border-radius:0;
+  background:
+    linear-gradient(var(--ink),var(--ink)) top left/12px 3px no-repeat, linear-gradient(var(--ink),var(--ink)) top left/3px 12px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) top right/12px 3px no-repeat, linear-gradient(var(--ink),var(--ink)) top right/3px 12px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) bottom left/12px 3px no-repeat, linear-gradient(var(--ink),var(--ink)) bottom left/3px 12px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) bottom right/12px 3px no-repeat, linear-gradient(var(--ink),var(--ink)) bottom right/3px 12px no-repeat,
+    var(--surface)}
+/* Signal desk: two rows of four, one per holding period */
+.desk{margin:0 0 40px}
+.dk-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;padding:16px 24px;border-bottom:1px solid var(--border)}
+.dk-title{margin:0;font:500 13px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+.dk-note{margin:0;font:400 12.5px/1.4 var(--mono);color:var(--ink-2)}
+.dk-rowhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0;padding:8px 24px;font:600 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:var(--page);border-bottom:1px solid var(--border)}
+.dk-row + .dk-row .dk-rowhead{border-top:1px solid var(--border)}
+.dk-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dk-cell{display:flex;flex-direction:column;gap:4px;min-width:0;padding:18px 24px 16px;color:inherit;text-decoration:none;border-left:1px solid var(--border)}
+.dk-cell:first-child{border-left:0}
+.dk-cell:hover{background:var(--mid-band)}
+.dk-cell:focus-visible{outline:2px solid var(--kicker);outline-offset:-2px}
+.dk-head{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}
+.dk-name{font:700 12.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.dk-when{font:400 11.5px/1.3 var(--mono);color:var(--muted)}
+.dk-score{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.dk-label{font-size:15px;color:var(--ink-2)}
+.dk-cell.z-comp .dk-score,.dk-cell.z-comp .dk-label,.dk-cell.z-wlow .dk-score,.dk-cell.z-wlow .dk-label{color:var(--low-ink)}
+.dk-cell.z-exh .dk-score,.dk-cell.z-exh .dk-label,.dk-cell.z-whigh .dk-score,.dk-cell.z-whigh .dk-label{color:var(--high-ink)}
+.dk-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.dk-tag{display:inline-block;padding:3px 9px;border-radius:3px;font-size:12.5px;font-weight:600;letter-spacing:.05em;line-height:1.3;text-transform:uppercase}
+.dk-tag.t-mid{background:var(--mid-band);color:var(--ink-2)}
+.dk-tag.t-comp{background:var(--low-band-s);color:var(--low-ink)}
+.dk-tag.t-exh{background:var(--high-band-s);color:var(--high-ink)}
+.dk-tag.t-wlow{box-shadow:inset 0 0 0 1px var(--low);color:var(--low-ink)}
+.dk-tag.t-whigh{box-shadow:inset 0 0 0 1px var(--high);color:var(--high-ink)}
+.dk-arrow{font-size:18px;color:var(--muted)}
+.dk-cell:hover .dk-arrow{color:var(--kicker)}
+.dk-interp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 28px;padding:18px 24px 20px;border-top:1px solid var(--border)}
+.dk-ilabel{margin:0 0 6px;font:600 12px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
+.dk-main{margin:0;font-size:17px;line-height:1.55;color:var(--ink-2)}
+.dk-side{margin:0;padding-left:28px;border-left:1px solid var(--border);font-size:15px;line-height:1.6;color:var(--muted)}
+/* Latest changes: one card per signal that moved most, with its own small chart */
+.letters{margin:0 0 40px}
+.lt-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.lt-title{margin:0;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.lt-title .dot{color:var(--kicker)}
+.lt-upd{margin:0;font:400 13px/1.4 var(--mono);color:var(--ink-2)}
+.lt-lede{margin:10px 0 18px;max-width:780px;font-size:17px;line-height:1.55;color:var(--ink-2)}
+.lt-list{display:grid;gap:14px}
+.lt-card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 28px;align-items:stretch;padding:22px 26px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.lt-body{display:flex;flex-direction:column;min-width:0}
+.lt-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+.lt-tag{padding:3px 9px;border-radius:3px;background:#efeafd;color:#5a32a3;font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) .lt-tag{background:rgba(163,113,247,.18);color:#d2a8ff} }
+:root[data-theme="dark"] .lt-tag, :root[data-look="terminal"] .lt-tag{background:rgba(163,113,247,.18);color:#d2a8ff}
+.lt-date{font:400 13px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.lt-h{margin:0 0 10px;font-size:23px;font-weight:750;letter-spacing:-.015em;line-height:1.25;color:var(--ink)}
+.lt-sum{margin:0 0 14px;font-size:16px;line-height:1.6;color:var(--ink-2)}
+.lt-link{margin-top:auto;font-weight:650;color:var(--link);text-decoration:none}
+.lt-link:hover{text-decoration:underline}
+.lt-chart{min-height:150px;padding:8px;background:var(--page);border:1px solid var(--border);border-radius:6px}
+.lt-chart svg{display:block;width:100%;height:auto}
+.lt-chart text{font-size:11px;fill:var(--muted)}
+.lt-chart .lab{font-size:12px;font-weight:700;fill:var(--ink)}
+/* Section headings in the same voice: larger, with a green period */
+.card h2{font-size:22px}
+.card h2::after{content:".";color:var(--kicker);margin-left:-10px}
 /* Flatter cards; section numbers in the same mono type */
 .card{box-shadow:none;border-radius:6px}
 .card h2{font-size:20px;font-weight:750;letter-spacing:-.018em}
@@ -475,10 +517,17 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
 .limits ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2)}
 .limits li{margin:4px 0}
-@media (max-width:980px){ .hero{grid-template-columns:1fr;gap:28px} .sigs{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px} }
-@media (max-width:520px){ .sigs{grid-template-columns:1fr} .hgroup-head .count{margin-left:0} }
-@media print{ .ticker{display:none} .keycard,.sig{break-inside:avoid} }
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:28px}
+  .dk-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dk-cell:nth-child(3){border-left:0} .dk-cell:nth-child(n+3){border-top:1px solid var(--border)}
+  .dk-interp{grid-template-columns:1fr} .dk-side{padding:12px 0 0;border-left:0;border-top:1px solid var(--border)}
+}
+@media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px}
+  .lt-card{grid-template-columns:1fr;padding:18px} }
+@media (max-width:520px){ .dk-cells{grid-template-columns:1fr} .dk-cell{border-left:0} .dk-cell + .dk-cell{border-top:1px solid var(--border)}
+  .dk-top,.dk-rowhead,.dk-cell,.dk-interp{padding-left:16px;padding-right:16px} }
+@media print{ .ticker{display:none} .keycard,.deskbox,.lt-card{break-inside:avoid} }
 </style>
 </head>
 <body>
@@ -508,7 +557,7 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
       <p class="jump noprint"><a href="#desk">See the eight signals &darr;</a><a href="#detailsCard">Read the details &darr;</a><a href="#limitsCard">What it cannot tell you &darr;</a></p>
       <p class="byline"><span id="sub"></span>. <span id="coverage"></span></p>
     </div>
-    <aside class="keycard" aria-labelledby="keyTitle">
+    <aside class="keycard frame" aria-labelledby="keyTitle">
       <p class="kc-head"><span>Key chart</span><span id="keyDate"></span></p>
       <p class="kc-legend"><span><i class="k1"></i>Bond term premium</span><span><i class="k2"></i>Equity risk premium</span></p>
       <div class="kc-plot" id="keyChart"></div>
@@ -518,22 +567,30 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
     </aside>
   </section>
 
-  <section class="desk" id="desk" aria-label="The eight signals">
-    <div class="desk-head">
-      <p class="kicker">The eight signals</p>
-      <p class="small">Colors describe today's condition against each signal's own past, not expected returns.</p>
-    </div>
-    <div id="tiles"></div>
-    <div class="interp">
-      <p class="kicker">How to read it</p>
-      <p>Long-term signals speak to what stocks and bonds pay over years; short-term signals to stress that can change within weeks. The two groups can point different ways. Read the group closest to your holding period; a split between them is part of the message, not an error.</p>
+  <section class="desk" id="desk" aria-labelledby="deskTitle">
+    <div class="deskbox frame">
+      <div class="dk-top">
+        <h2 class="dk-title" id="deskTitle">Signal desk &mdash; eight risk signals, two horizons</h2>
+        <p class="dk-note">colors describe today's condition, not expected returns</p>
+      </div>
+      <div id="tiles"></div>
+      <div class="dk-interp">
+        <div>
+          <p class="dk-ilabel">Today's reading</p>
+          <p class="dk-main" id="deskInterp"></p>
+        </div>
+        <p class="dk-side">Read the group closest to your holding period. Long-term signals speak to what stocks and bonds pay over years; short-term signals to stress that can change within weeks. When the two groups point different ways, that is part of the message, not a mistake.</p>
+      </div>
     </div>
   </section>
 
-  <section class="card" id="movesCard" hidden>
-    <h2>What changed since last month</h2>
-    <p class="lede">The signals whose score moved most since the previous month. A month-to-date reading is compared with the last full month.</p>
-    <ul class="moves" id="moves"></ul>
+  <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
+    <div class="lt-head">
+      <h2 class="lt-title" id="movesTitle">Latest changes<span class="dot">.</span></h2>
+      <p class="lt-upd" id="movesUpd"></p>
+    </div>
+    <p class="lt-lede">The three signals whose score moved most since the previous month. A month-to-date reading is compared with the last full month.</p>
+    <div class="lt-list" id="moves"></div>
   </section>
 
   <div class="toolbar noprint">
@@ -884,25 +941,40 @@ function render(){
   var vol = byId.volatility, cr = byId.credit;
   var jointReady = vol.z!==undefined && cr.z!==undefined && vol.status==='real' && cr.status==='real';
   var jointOn = jointReady && vol.z < -ALERT && cr.z < -ALERT;
-  var HZN = {long:['Long-term','Years: what markets pay investors to hold risk.'], short:['Short-term','Weeks to months: market stress that can change quickly.']};
+  // Signal desk: one row per holding period, one cell per signal. Each cell opens that signal's history.
+  var HZN = {long:['Long-term', 'years'], short:['Short-term', 'weeks to months']};
+  var LABEL = {comp:'Unusually low', wlow:'Below its usual range', mid:'Normal range', whigh:'Above its usual range', exh:'Unusually high'};
+  var TAG = {comp:'Alert', wlow:'Watch', mid:'Normal', whigh:'Watch', exh:'Alert'};
   document.getElementById('tiles').innerHTML = Object.keys(GROUPS).map(function(g){
     var mine = st.filter(function(s){ return s.e.group===g; }), cnt = {alert:0, watch:0, normal:0};
     mine.forEach(function(s){ if(s.z!==undefined && s.status==='real') cnt[level(s.z)]++; });
-    var tiles = mine.map(function(s){
+    var cells = mine.map(function(s){
       var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', b = has && s.status==='real' ? baseRate(s.e.id) : null;
-      var tip = b ? 'Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months' : '';
-      return '<article class="sig z-'+zn+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
-        '<p class="sg-name">'+esc(SHORT[s.e.id])+'</p>'+
-        '<p class="sg-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</p>'+
-        (has ? '<p class="sg-tag"><span class="reading '+zn+'"><i></i>'+zoneLabel(s.z)+'</span></p>'+
-               '<p class="sg-mean">'+esc(firstSentence(meaning(s.e, s.z)))+'</p>' : '<p class="sg-mean">No data yet.</p>')+
-        (has && s.date ? '<p class="sg-date">'+esc(asofText(s, newest))+'</p>' : '')+'</article>';
+      var lag = has ? lagText(s.date, newest) : '';
+      var when = has && s.date ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+(lag ? ' · '+lag : '') : '';
+      var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') : '';
+      return '<a class="dk-cell z-'+zn+'" href="#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
+        '<span class="dk-head"><span class="dk-name">'+esc(SHORT[s.e.id])+'</span><span class="dk-when">'+esc(when)+'</span></span>'+
+        '<span class="dk-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</span>'+
+        '<span class="dk-label">'+(has ? LABEL[zn] : 'No data yet')+'</span>'+
+        '<span class="dk-foot">'+(has ? '<span class="dk-tag t-'+zn+'">'+TAG[zn]+'</span>' : '<span></span>')+'<span class="dk-arrow" aria-hidden="true">&rarr;</span></span></a>';
     }).join('');
-    var foot = g==='short' ? '<p class="hfoot">The memo\'s combined warning (unusually low VIX and unusually tight credit at once): <b>'+
-      (jointReady ? (jointOn ? 'On' : 'Off') : 'waiting for data')+'</b></p>' : '';
-    return '<div class="hgroup"><div class="hgroup-head"><h3>'+HZN[g][0]+'</h3><span class="hzn">'+HZN[g][1]+'</span>'+
-      '<span class="count">'+cnt.alert+' Alert · '+cnt.watch+' Watch · '+cnt.normal+' Normal</span></div><div class="sigs">'+tiles+'</div>'+foot+'</div>';
+    return '<div class="dk-row"><p class="dk-rowhead"><span>'+HZN[g][0]+' &middot; '+HZN[g][1]+'</span><span>'+
+      cnt.alert+' Alert &middot; '+cnt.watch+' Watch &middot; '+cnt.normal+' Normal</span></p><div class="dk-cells">'+cells+'</div></div>';
   }).join('');
+  // Today's reading: one short line per horizon, read from the data.
+  var hzText = function(g, word){
+    var mine = real.filter(function(s){ return s.e.group===g; });
+    if(!mine.length) return word+': no data yet.';
+    var al = mine.filter(function(s){ return level(s.z)==='alert'; }), wa = mine.filter(function(s){ return level(s.z)==='watch'; });
+    var low1 = function(t){ return t.charAt(0).toLowerCase()+t.slice(1); }, up1 = function(t){ return t.charAt(0).toUpperCase()+t.slice(1); };
+    var nm = function(list){ return list.map(function(s){ return low1(SHORT[s.e.id]); }).join(list.length > 2 ? ', ' : ' and ')+(list.length > 1 ? ' are' : ' is')+' on Watch.'; };
+    if(al.length) return word+': '+al.map(phrase).join(', and ')+'.'+(wa.length ? ' '+up1(nm(wa)) : '');
+    if(wa.length) return word+': no Alert; '+nm(wa);
+    return word+': all signals are in their normal range.';
+  };
+  document.getElementById('deskInterp').textContent = !real.length ? 'Waiting for data.' :
+    hzText('long', 'Long-term')+' '+hzText('short', 'Short-term')+(jointReady ? ' The memo\'s combined warning is '+(jointOn ? 'on' : 'off')+'.' : '');
 
   // Key chart text: the two long-term signals it draws, read from the data.
   var tp = byId.term_premium, ep = byId.erp, erpK = monthlyZ('erp').filter(function(p){ return p.full; }).slice(-120);
@@ -1176,14 +1248,61 @@ function renderMoves(st){
     .sort(function(a, b){ return Math.abs(b.mv.d) - Math.abs(a.mv.d); }).slice(0, 3);
   var card = document.getElementById('movesCard');
   card.hidden = !items.length;
+  var rel = st.map(function(s){ return (String(s.release||'').match(/\d{4}-\d{2}-\d{2}/) || [''])[0]; }).filter(Boolean).sort();
+  document.getElementById('movesUpd').textContent = rel.length ? 'updated '+rel[rel.length-1] : '';
+  // One card per signal, like a short note: tag, month, headline, summary, link and a small chart.
   document.getElementById('moves').innerHTML = items.map(function(x){
     var a = x.mv.from, b = x.mv.to, za = zone(a.v), zb = zone(b.v);
-    var when = function(p){ return MONTHS[+p.month.slice(5,7)-1] + (p.full ? '' : ' so far'); };
-    return '<li><span class="eng">'+esc(x.s.e.name)+'</span><span class="mv">Score '+zfmt(a.v)+' ('+when(a)+') &rarr; '+zfmt(b.v)+' ('+when(b)+'), '+
-      colored(x.mv.d, sign(x.mv.d)+Math.abs(x.mv.d).toFixed(2))+
-      (za!==zb ? '. Now <b>'+zoneLabel(b.v).toLowerCase()+'</b>' : '')+'.</span></li>';
+    var when = function(p){ return monthName(p.month)+(p.full ? '' : ' so far'); };
+    var more = level(b.v)==='normal' ? '' : ' '+firstSentence(meaning(x.s.e, b.v));
+    return '<article class="lt-card"><div class="lt-body">'+
+      '<p class="lt-meta"><span class="lt-tag">'+(x.s.e.group==='long' ? 'Long-term' : 'Short-term')+'</span><span class="lt-date">'+esc(when(b))+'</span></p>'+
+      '<h3 class="lt-h">'+esc(x.s.e.name)+(x.mv.d > 0 ? ' rose' : ' fell')+' from '+zfmt(a.v)+' to '+zfmt(b.v)+'</h3>'+
+      '<p class="lt-sum">The score moved '+sign(x.mv.d)+Math.abs(x.mv.d).toFixed(2)+' from '+esc(when(a))+' to '+esc(when(b))+'. '+
+        (za!==zb ? 'Now ' : 'Still ')+esc(zoneLabel(b.v))+'.'+esc(more)+'</p>'+
+      '<a class="lt-link" href="#chartCard" data-open="'+x.s.e.id+'">See its history &rarr;</a></div>'+
+      '<div class="lt-chart" data-spark="'+x.s.e.id+'"></div></article>';
   }).join('');
+  drawSparks();
 }
+// A small score chart for one signal: the last 24 months, with the Watch and Alert bands.
+function drawSpark(el, id){
+  var pts = monthlyZ(id).slice(-24);
+  if(pts.length < 2){ el.innerHTML = ''; return; }
+  var W = Math.max(240, Math.round(el.clientWidth - 16 || 360)), H = 150, ml = 8, mr = 52, mt = 10, mb = 20, pw = W - ml - mr, ph = H - mt - mb, m = 3;
+  pts.forEach(function(p){ m = Math.max(m, Math.ceil(Math.abs(p.v))); });
+  var i0 = monthIndex(pts[0].month), i1 = monthIndex(pts[pts.length-1].month);
+  var X = function(i){ return ml + (i - i0) / Math.max(1, i1 - i0) * pw; }, Y = function(v){ return mt + (m - v) / (2*m) * ph; };
+  var s = '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(SHORT[id]+' score over the last '+pts.length+' months')+'">'+
+    '<rect x="'+ml+'" y="'+Y(m)+'" width="'+pw+'" height="'+(Y(ALERT)-Y(m))+'" style="fill:var(--high-band)"/>'+
+    '<rect x="'+ml+'" y="'+Y(ALERT)+'" width="'+pw+'" height="'+(Y(WATCH)-Y(ALERT))+'" style="fill:var(--high-band-w)"/>'+
+    '<rect x="'+ml+'" y="'+Y(-WATCH)+'" width="'+pw+'" height="'+(Y(-ALERT)-Y(-WATCH))+'" style="fill:var(--low-band-w)"/>'+
+    '<rect x="'+ml+'" y="'+Y(-ALERT)+'" width="'+pw+'" height="'+(Y(-m)-Y(-ALERT))+'" style="fill:var(--low-band)"/>'+
+    '<line x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--axis)"/>'+
+    '<path d="'+pts.map(function(p, j){ return (j ? 'L' : 'M')+X(monthIndex(p.month)).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+
+    '" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>';
+  var last = pts[pts.length-1], lx = X(i1), ly = Y(last.v);
+  s += '<circle cx="'+lx+'" cy="'+ly+'" r="4" style="fill:'+(last.full ? 'var(--ink)' : 'var(--surface)')+';stroke:var(--ink);stroke-width:2"/>'+
+       '<text class="lab" x="'+(lx+8)+'" y="'+(Math.max(mt+10, Math.min(mt+ph-4, ly))+4)+'">'+zfmt(last.v)+'</text>'+
+       '<text x="'+ml+'" y="'+(H-5)+'">'+esc(monthName(pts[0].month))+'</text>'+
+       '<text x="'+(ml+pw)+'" y="'+(H-5)+'" text-anchor="end">'+esc(monthName(last.month))+(last.full ? '' : ' so far')+'</text></svg>';
+  el.innerHTML = s;
+}
+function drawSparks(){
+  Array.prototype.forEach.call(document.querySelectorAll('#moves [data-spark]'), function(el){ drawSpark(el, el.getAttribute('data-spark')); });
+}
+// Desk cells and "See its history" links open that signal's history under the chart.
+function openHistory(id){
+  histId = id; renderHistory();
+  var h = document.getElementById('history');
+  if(h) h.scrollIntoView({block:'start', behavior: REDUCED ? 'auto' : 'smooth'});
+}
+document.addEventListener('click', function(ev){
+  var a = ev.target.closest ? ev.target.closest('[data-open]') : null;
+  if(!a) return;
+  ev.preventDefault();
+  openHistory(a.getAttribute('data-open'));
+});
 
 // ---------- Key chart: bond term premium and equity risk premium scores, last 10 years ----------
 function drawKey(){
@@ -2162,7 +2281,7 @@ document.getElementById('printBtn').addEventListener('click', function(){ window
 var resizeTimer;
 window.addEventListener('resize', function(){
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function(){ if(histId) drawHistory(); drawFrontier(); drawFundHistory(); drawHeat(); drawKey(); }, 150);
+  resizeTimer = setTimeout(function(){ if(histId) drawHistory(); drawFrontier(); drawFundHistory(); drawHeat(); drawKey(); drawSparks(); }, 150);
 });
 render();
 
