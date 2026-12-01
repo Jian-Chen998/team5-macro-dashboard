@@ -518,6 +518,10 @@ html{scroll-padding-top:60px}
 .sn-links a{padding:13px 8px 11px;border-bottom:2px solid transparent;font-size:13px;font-weight:550;color:var(--ink-2);text-decoration:none;white-space:nowrap}
 .sn-links a:hover{color:var(--ink)}
 .sn-links a.on{color:var(--ink);border-bottom-color:var(--qm)}
+/* When the links do not fit, the side with more of them fades out, so readers know the bar scrolls */
+.sn-links.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+.sn-links.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 44px),transparent)}
+.sn-links.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 .sn-stat{font:600 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
 @media (max-width:760px){ .sn-home,.sn-stat{display:none} .secnav-in{padding:0 8px} }
 @media print{ .secnav{display:none} }
@@ -615,6 +619,20 @@ details.fold > summary h2{margin:0}
 .fold-hint::after{content:"Show \2193";font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--link)}
 details.fold[open] > summary .fold-hint::after{content:"Hide \2191"}
 details.fold[open] > summary{margin-bottom:12px}
+/* A folded panel with a status line under its heading */
+details.fold.sub > summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+details.fold.sub > summary h2{grid-column:1;grid-row:1}
+details.fold.sub > summary .fold-sub{grid-column:1;grid-row:2;margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink-2)}
+details.fold.sub > summary .fold-sub b{font-weight:650;color:var(--ink)}
+details.fold.sub > summary .fold-hint{grid-column:2;grid-row:1 / span 2}
+/* Tools for the teams, folded under the page tools */
+details.teamtools{margin:-6px 0 16px}
+details.teamtools > summary{display:inline-block;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--link)}
+details.teamtools > summary::-webkit-details-marker{display:none}
+details.teamtools > summary::after{content:" \2193"}
+details.teamtools[open] > summary::after{content:" \2191"}
+details.teamtools .toolbar{margin:10px 0 6px}
+details.teamtools .small{max-width:760px}
 details.more{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--grid)}
 details.more > summary{cursor:pointer;list-style:none;font-weight:650;color:var(--link)}
 details.more > summary::-webkit-details-marker{display:none}
@@ -796,29 +814,39 @@ details.more[open] > summary{margin-bottom:12px}
     </div>
   </section>
 
+  <!-- Team 2 and Team 3 panels are folded: the heading and a one-line status stay visible, the panel opens on click. -->
   <section class="card" id="allocCard">
-    <h2>Asset allocation</h2>
-    <p class="lede">How the portfolio suggested by Team 2's model differs from the reference portfolio.</p>
+    <details class="fold sub">
+    <summary><h2>Asset allocation</h2><span class="fold-sub">How the portfolio suggested by Team 2's model differs from the reference portfolio. <b id="allocStatus"></b></span><span class="fold-hint" aria-hidden="true"></span></summary>
     <div id="allocPanel"></div>
+    </details>
   </section>
 
   <section class="card" id="fundCard">
-    <h2>Fund report cards</h2>
-    <p class="lede">How each fund has performed, and what drives its returns. Prepared by Team 3.</p>
+    <details class="fold sub">
+    <summary><h2>Fund report cards</h2><span class="fold-sub">How each fund has performed, and what drives its returns. Prepared by Team 3. <b id="fundStatus"></b></span><span class="fold-hint" aria-hidden="true"></span></summary>
     <div id="fundPanel"></div>
+    </details>
   </section>
 
   <div class="toolbar noprint">
-    <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
     <button id="detailBtn" type="button" aria-pressed="false">Show sources and details</button>
-    <label class="btn" for="csvFiles">Load data files</label>
-    <input id="csvFiles" type="file" accept=".csv,text/csv" multiple>
-    <button id="demoBtn" type="button" aria-pressed="false">Preview with placeholder data</button>
-    <button id="clearBtn" type="button">Clear loaded data</button>
     <button id="expBtn" type="button">Export table (CSV)</button>
     <button id="printBtn" type="button">Print / save as PDF</button>
-    <button id="tplBtn" type="button" class="detail">Download CSV template</button>
   </div>
+  <!-- Tools the teams use to load and test data. Folded, so readers do not change the page by accident. -->
+  <details class="teamtools noprint">
+    <summary>For teams: load data, test data and display options</summary>
+    <div class="toolbar">
+      <label class="btn" for="csvFiles">Load data files</label>
+      <input id="csvFiles" type="file" accept=".csv,text/csv" multiple>
+      <button id="tplBtn" type="button">Download CSV template</button>
+      <button id="demoBtn" type="button" aria-pressed="false">Preview with placeholder data</button>
+      <button id="clearBtn" type="button">Clear loaded data</button>
+      <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
+    </div>
+    <p class="small">Loaded files and placeholder data stay in this browser tab only; nothing is uploaded. Reload the page to go back to the published data.</p>
+  </details>
 
   <section class="card" id="detailsCard">
     <details class="fold">
@@ -1525,8 +1553,15 @@ document.addEventListener('click', function(ev){
     if(t && t.tagName==='DETAILS') t.open = true;
     var f = t && t.querySelector(':scope > details.fold');
     if(f) f.open = true;
+    // "Allocation & funds" opens both the Team 2 and the Team 3 panel.
+    if(t && t.id==='allocCard'){ var ff = document.querySelector('#fundCard > details.fold'); if(ff) ff.open = true; }
   }
 });
+// Charts in a folded panel are drawn at a default width while it is closed; draw them again when it opens.
+document.addEventListener('toggle', function(ev){
+  var d = ev.target;
+  if(d.open && d.closest && d.closest('#allocCard, #fundCard')){ drawFrontier(); drawFundHistory(); }
+}, true);
 // Print everything, folded sections included.
 window.addEventListener('beforeprint', function(){
   Array.prototype.forEach.call(document.querySelectorAll('details.fold, details.more'), function(d){ d.open = true; });
@@ -1678,6 +1713,28 @@ function renderScored(st){
   document.getElementById('scoredTable').innerHTML = html + '</tbody></table>';
 }
 // ---------- Section bar: highlight the section in view ----------
+// On narrow screens the bar scrolls sideways: the edge that hides more links fades out,
+// and the highlighted section is scrolled into view.
+var snBox = document.querySelector('.sn-links');
+function snEdges(){
+  if(!snBox) return;
+  var max = snBox.scrollWidth - snBox.clientWidth;
+  snBox.classList.toggle('more-right', max > 2 && snBox.scrollLeft < max - 2);
+  snBox.classList.toggle('more-left', max > 2 && snBox.scrollLeft > 2);
+}
+function snReveal(a){
+  if(!snBox || !a || snBox.scrollWidth <= snBox.clientWidth + 2) return;
+  var nr = snBox.getBoundingClientRect(), r = a.getBoundingClientRect(), pad = 44, dx = 0;
+  if(r.left < nr.left + pad) dx = r.left - (nr.left + pad);
+  else if(r.right > nr.right - pad) dx = r.right - (nr.right - pad);
+  if(dx) snBox.scrollTo({left: snBox.scrollLeft + dx, behavior: REDUCED ? 'auto' : 'smooth'});
+}
+if(snBox){
+  snBox.addEventListener('scroll', snEdges, {passive:true});
+  window.addEventListener('resize', snEdges);
+  window.addEventListener('load', snEdges);
+  snEdges();
+}
 (function(){
   if(!('IntersectionObserver' in window)) return;
   var links = Array.prototype.slice.call(document.querySelectorAll('.sn-links a'));
@@ -1686,7 +1743,9 @@ function renderScored(st){
     entries.forEach(function(en){ seen[en.target.id] = en.isIntersecting ? en.intersectionRatio : 0; });
     var best = null, top = -1;
     links.forEach(function(a){ var id = a.getAttribute('href').slice(1); if((seen[id] || 0) > top){ top = seen[id] || 0; best = a; } });
+    var was = links.filter(function(a){ return a.classList.contains('on'); })[0];
     links.forEach(function(a){ a.classList.toggle('on', a===best && top > 0); });
+    if(best && top > 0 && best!==was) snReveal(best);
   }, {rootMargin:'-60px 0px -45% 0px', threshold:[0, .1, .25, .5, .75, 1]});
   links.forEach(function(a){ var t = document.getElementById(a.getAttribute('href').slice(1)); if(t) io.observe(t); });
 })();
@@ -2335,6 +2394,20 @@ function reviewNotice(all){
   return open ? '<div class="pending"><b>Pending Team 4 validation.</b> Team 4 has not finished reviewing these results, so numbers may change after review.</div>'
               : '<div class="pending ok"><b>Checked by Team 4.</b></div>';
 }
+// The status line under a folded Team 2 or Team 3 heading, so readers know what is inside before opening it.
+// Same rules as the warning and review notices inside the panel.
+function panelStatus(id, all, waiting){
+  var n = document.getElementById(id); if(!n) return;
+  var t = '';
+  if(!all) t = waiting;
+  else {
+    var bad = all.filter(function(r){ return r.data_status!=='real' && r.data_status!=='hypothetical'; });
+    var real = all.filter(function(r){ return r.data_status==='real'; });
+    if(bad.length) t = bad.every(function(r){ return r.data_status==='synthetic'; }) ? 'Illustrative sample data, not a client result.' : 'Includes test or placeholder data.';
+    else if(real.length) t = real.some(function(r){ return String(r.validated).toUpperCase()!=='TRUE'; }) ? 'Pending Team 4 validation.' : 'Checked by Team 4.';
+  }
+  n.textContent = t;
+}
 function flatten(byEntity){
   var all = [];
   Object.keys(byEntity).forEach(function(k){ Object.keys(byEntity[k]).forEach(function(m){ all.push(byEntity[k][m]); }); });
@@ -2357,9 +2430,11 @@ function renderAllocation(){
   var port = data.portfolio, assets = Object.keys(data).filter(function(k){ return k!=='portfolio' && k!=='frontier'; });
   if(!port || !assets.length){
     el.innerHTML = '<div class="waiting">Waiting for Team 2\'s results.</div>';
+    panelStatus('allocStatus', null, 'Waiting for Team 2\'s results.');
     return;
   }
   var all = flatten(data), records = [];
+  panelStatus('allocStatus', all);
   Object.keys(port).forEach(function(m){
     var i = m.lastIndexOf('.status');
     if(i>0 && i===m.length-7) records.push(m.slice(0,i));
@@ -2468,9 +2543,11 @@ function renderFunds(){
   var el = document.getElementById('fundPanel'), data = projectRows('fund/'), funds = Object.keys(data);
   if(!funds.length){
     el.innerHTML = '<div class="waiting">Waiting for Team 3\'s results.</div>';
+    panelStatus('fundStatus', null, 'Waiting for Team 3\'s results.');
     return;
   }
   var all = flatten(data), windows = [];
+  panelStatus('fundStatus', all);
   all.forEach(function(r){ var w = r.metric.split('.')[0]; if(windows.indexOf(w)<0) windows.push(w); });
   if(windows.indexOf(fundWindow)<0) fundWindow = windows[0];
   var w = fundWindow, inWindow = all.filter(function(r){ return r.metric.indexOf(w+'.')===0; });
