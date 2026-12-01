@@ -508,6 +508,71 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 /* Section headings in the same voice: larger, with a green period */
 .card h2{font-size:22px}
 .card h2::after{content:".";color:var(--qm);margin-left:-10px}
+/* Section bar: sticks to the top, shows where you are and today's status */
+html{scroll-padding-top:60px}
+.secnav{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
+.secnav-in{display:flex;align-items:center;gap:16px;max-width:1180px;min-height:46px;margin:0 auto;padding:0 16px}
+.sn-home{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}
+.sn-links{display:flex;flex:1;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.sn-links::-webkit-scrollbar{display:none}
+.sn-links a{padding:13px 10px 11px;border-bottom:2px solid transparent;font-size:13.5px;font-weight:550;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.sn-links a:hover{color:var(--ink)}
+.sn-links a.on{color:var(--ink);border-bottom-color:var(--qm)}
+.sn-stat{font:600 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+@media (max-width:760px){ .sn-home,.sn-stat{display:none} .secnav-in{padding:0 8px} }
+@media print{ .secnav{display:none} }
+/* Key chart period buttons */
+.kc-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin:0 0 4px}
+.kc-bar .kc-legend{margin:0}
+.kc-range button{padding:3px 9px;font-size:12px}
+/* Zone bar: Alert low, Watch, Normal, Watch, Alert high, with today's marker */
+.zbar{position:relative;width:150px}
+.zb-track{position:relative;display:flex;height:8px}
+.zb-z{display:block;height:100%}
+.zb-z.comp{width:25%;background:var(--low);border-radius:2px 0 0 2px}
+.zb-z.wlow{width:8.333%;background:var(--low-band-s)}
+.zb-z.mid{width:33.334%;background:var(--mid-band);box-shadow:inset 0 0 0 1px var(--border)}
+.zb-z.whigh{width:8.333%;background:var(--high-band-s)}
+.zb-z.exh{width:25%;background:var(--high);border-radius:0 2px 2px 0}
+.zb-mark{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.zbar.big{width:100%}
+.zbar.big .zb-track{height:10px}
+.zbar.big .zb-mark{top:-5px;height:20px}
+.zb-ticks{position:relative;height:14px;margin-top:6px;font:400 10.5px/1 var(--mono);color:var(--muted)}
+.zb-ticks span{position:absolute;transform:translateX(-50%)}
+.zb-names{display:flex;justify-content:space-between;margin-top:2px;font-size:11px;color:var(--muted)}
+/* The eight signals, scored */
+table.scored td{vertical-align:middle}
+table.scored tr.srow{cursor:pointer}
+table.scored .s-now{min-width:230px;font-size:13px;color:var(--ink-2)}
+table.scored .s-score{font-size:18px;font-weight:750}
+table.scored .s-score.z-comp,table.scored .s-score.z-wlow{color:var(--low-ink)}
+table.scored .s-score.z-exh,table.scored .s-score.z-whigh{color:var(--high-ink)}
+table.scored .s-score .small{font-size:11.5px;font-weight:600;color:inherit}
+table.scored .spark svg{display:block}
+/* Signal history with a side card */
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}
+.gcard{position:sticky;top:64px;padding:16px 18px;border:1px solid var(--ink);background:var(--surface)}
+.gc-head{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px;font:500 11.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.gc-score{margin:0;font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.gc-zone{margin:6px 0 2px;font-size:19px;font-weight:700;text-align:center;color:var(--ink-2)}
+.gcard .z-comp,.gcard .z-wlow{color:var(--low-ink)} .gcard .z-exh,.gcard .z-whigh{color:var(--high-ink)}
+.gc-streak{margin:0 0 14px;font:400 12px/1.4 var(--mono);text-align:center;color:var(--muted)}
+.gc-cmps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px}
+.gc-cmp{padding:8px 10px;border:1px solid var(--border)}
+.gc-k{margin:0 0 4px;font:500 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gc-v{margin:0;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
+.gc-d{margin:2px 0 0;font-size:12px}
+.gc-text{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+@media (max-width:980px){ .hgrid{grid-template-columns:1fr} .gcard{position:static} }
+/* Questions */
+.faq details{border-top:1px solid var(--border)}
+.faq details:last-child{border-bottom:1px solid var(--border)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;cursor:pointer;list-style:none;font-size:16px;font-weight:650;color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 20px/1 var(--mono);color:var(--muted)}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{max-width:820px;margin:0 0 14px;font-size:15px;line-height:1.6;color:var(--ink-2)}
 /* Folded sections: the heading stays, the content opens on click */
 details.fold > summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
 details.fold > summary::-webkit-details-marker{display:none}
@@ -560,6 +625,15 @@ details.more[open] > summary{margin-bottom:12px}
   </div>
 </header>
 <div class="ticker" id="ticker" aria-label="Signal ticker"></div>
+<nav class="secnav" id="secnav" aria-label="Sections">
+  <div class="secnav-in">
+    <a href="#top" class="sn-home">Team 5</a>
+    <div class="sn-links">
+      <a href="#desk">Signals</a><a href="#chartCard">History</a><a href="#scored">Scored</a><a href="#movesCard">Changes</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Limits</a><a href="#faqCard">Questions</a><a href="#allocCard">Teams 2 &amp; 3</a><a href="#methodCard">Method</a>
+    </div>
+    <span class="sn-stat" id="navStat"></span>
+  </div>
+</nav>
 <div class="wrap">
   <div class="banner" id="demoBanner"><b>Layout preview.</b> Rows marked TEST use made-up numbers, not real market values.</div>
 
@@ -568,14 +642,17 @@ details.more[open] > summary{margin-bottom:12px}
       <p class="kicker">Cross-Asset Macro Risk Dashboard &middot; updated every weekday</p>
       <h1 id="heroQ">Is investment risk adequately compensated<span class="qm">?</span></h1>
       <p class="lead" id="takeaway"></p>
-      <p class="jump noprint"><a href="#desk">See the eight signals &darr;</a><a href="#detailsCard">Read the details &darr;</a><a href="#limitsCard">What it cannot tell you &darr;</a></p>
+      <p class="jump noprint"><a href="#desk">See the eight signals &darr;</a><a href="#scored">Read the details &darr;</a><a href="#faqCard">Questions &darr;</a><a href="#limitsCard">What it cannot tell you &darr;</a></p>
       <p class="byline"><span id="sub"></span>. <span id="coverage"></span></p>
     </div>
     <aside class="keycard frame" aria-labelledby="keyTitle">
       <p class="kc-head"><span>Key chart</span><span id="keyDate"></span></p>
-      <p class="kc-legend"><span><i class="k1"></i>Bond term premium</span><span><i class="k2"></i>Equity risk premium</span></p>
+      <div class="kc-bar">
+        <p class="kc-legend"><span><i class="k1"></i>Bond term premium</span><span><i class="k2"></i>Equity risk premium</span></p>
+        <span class="seg kc-range noprint" role="group" aria-label="Period"><button type="button" data-krange="5" aria-pressed="false">5Y</button><button type="button" data-krange="10" class="on" aria-pressed="true">10Y</button><button type="button" data-krange="20" aria-pressed="false">20Y</button><button type="button" data-krange="0" aria-pressed="false">All</button></span>
+      </div>
       <div class="kc-plot" id="keyChart"></div>
-      <h2 id="keyTitle">Pay for bond risk and pay for stock risk, last 10 years</h2>
+      <h2 id="keyTitle">Pay for bond risk and pay for stock risk</h2>
       <p class="kc-text" id="keyText"></p>
       <p class="kc-link noprint"><a href="#scaleMore">All eight signals on one scale &rarr;</a></p>
     </aside>
@@ -598,27 +675,6 @@ details.more[open] > summary{margin-bottom:12px}
     </div>
   </section>
 
-  <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
-    <div class="lt-head">
-      <h2 class="lt-title" id="movesTitle">Latest changes<span class="dot">.</span></h2>
-      <p class="lt-upd" id="movesUpd"></p>
-    </div>
-    <p class="lt-lede">Signals whose score moved by 0.5 or more since the previous month, up to three. A month-to-date reading is compared with the last full month.</p>
-    <div class="lt-list" id="moves"></div>
-  </section>
-
-  <div class="toolbar noprint">
-    <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
-    <button id="detailBtn" type="button" aria-pressed="false">Show sources and details</button>
-    <label class="btn" for="csvFiles">Load data files</label>
-    <input id="csvFiles" type="file" accept=".csv,text/csv" multiple>
-    <button id="demoBtn" type="button" aria-pressed="false">Preview with placeholder data</button>
-    <button id="clearBtn" type="button">Clear loaded data</button>
-    <button id="expBtn" type="button">Export table (CSV)</button>
-    <button id="printBtn" type="button">Print / save as PDF</button>
-    <button id="tplBtn" type="button" class="detail">Download CSV template</button>
-  </div>
-
   <section class="card" id="chartCard">
     <h2>Signal history</h2>
     <p class="lede">Each signal is scored against its own history. 0 is normal. Beyond &plusmn;1 is a <b>Watch</b>, an early sign; beyond &plusmn;1.5 is an <b>Alert</b>, the strategy memo's zones. Both levels are fixed in advance. Pick a signal in the menu below, or click it in the signal desk, to see how it has moved.</p>
@@ -638,12 +694,19 @@ details.more[open] > summary{margin-bottom:12px}
     </details>
   </section>
 
-  <section class="card" id="detailsCard">
-    <details class="fold">
-    <summary><h2>Signal details</h2><span class="fold-hint" aria-hidden="true"></span></summary>
-    <p class="lede">The numbers behind the chart. <span class="up">&#9650; Green</span> means the reading went up and <span class="down">&#9660; red</span> means it went down; the color shows direction, not whether the move is good or bad. "How often" is the share of the past 120 months a signal spent beyond &plusmn;1 and beyond &plusmn;1.5.</p>
-    <div class="tablewrap" id="groups"></div>
-    </details>
+  <section class="card" id="scored">
+    <h2>The eight signals, scored</h2>
+    <p class="lede">One line per signal: what it reads today, its score, how the score moved since last month, its last 12 months, and where it sits between low and high. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5.</p>
+    <div class="tablewrap" id="scoredTable"></div>
+  </section>
+
+  <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
+    <div class="lt-head">
+      <h2 class="lt-title" id="movesTitle">Latest changes<span class="dot">.</span></h2>
+      <p class="lt-upd" id="movesUpd"></p>
+    </div>
+    <p class="lt-lede">Signals whose score moved by 0.5 or more since the previous month, up to three. A month-to-date reading is compared with the last full month.</p>
+    <div class="lt-list" id="moves"></div>
   </section>
 
   <section class="card" id="heatCard">
@@ -683,16 +746,51 @@ details.more[open] > summary{margin-bottom:12px}
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="faqCard">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>What do Watch and Alert mean?</summary><p>Each signal is scored against its own past 10 years (3 years for the real interest rate). A score beyond &plusmn;1 is a Watch, an early sign. Beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Over the past 10 years, a signal was beyond &plusmn;1 in <span class="faqW">about half</span> of all months and beyond &plusmn;1.5 in <span class="faqA">about a quarter</span>, so a Watch is common and is not an alarm.</p></details>
+      <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.</p></details>
+      <details><summary>Is this investment advice?</summary><p>No. The signals describe valuation and market stress against history. They are one input to First Bank's investment process, not a trade signal.</p></details>
+      <details><summary>How often does the page update?</summary><p>Every weekday, automatically, from public data. The current month is marked "month to date" until it ends. The real interest rate and momentum come from monthly data, so they lag one to two months; each reading shows its date.</p></details>
+      <details><summary>Why is the VIX scored on its downside moves only?</summary><p>The strategy memo scores the VIX against its downside variation, and the page follows the memo as written. Because the VIX history is skewed, the team is also testing a score on the log of the VIX.</p></details>
+      <details><summary>Why Moody's Baa spread and not the ICE BofA spreads?</summary><p>FRED keeps only 3 years of ICE BofA spread data, which is too short for a 10-year score. Moody's Baa spread over the 10-year Treasury goes back to 1986.</p></details>
+      <details><summary>Which term premium model is used?</summary><p>The Kim-Wright model, published on FRED. The New York Fed's ACM model is an alternative, and a comparison is planned.</p></details>
+      <details><summary>Why are the Team 2 and Team 3 panels samples?</summary><p>Their results are built from restricted data (CRSP through WRDS), so they stay internal. The panels below show illustrative samples only, marked "Not a client result".</p></details>
+      <details><summary>Have these numbers been validated?</summary><p>Not yet. Every number is marked "Pending review" until Team 4 checks it.</p></details>
+    </div>
+  </section>
+
+  <section class="card" id="allocCard">
     <h2>Asset allocation</h2>
     <p class="lede">How the portfolio suggested by Team 2's model differs from the reference portfolio.</p>
     <div id="allocPanel"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="fundCard">
     <h2>Fund report cards</h2>
     <p class="lede">How each fund has performed, and what drives its returns. Prepared by Team 3.</p>
     <div id="fundPanel"></div>
+  </section>
+
+  <div class="toolbar noprint">
+    <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
+    <button id="detailBtn" type="button" aria-pressed="false">Show sources and details</button>
+    <label class="btn" for="csvFiles">Load data files</label>
+    <input id="csvFiles" type="file" accept=".csv,text/csv" multiple>
+    <button id="demoBtn" type="button" aria-pressed="false">Preview with placeholder data</button>
+    <button id="clearBtn" type="button">Clear loaded data</button>
+    <button id="expBtn" type="button">Export table (CSV)</button>
+    <button id="printBtn" type="button">Print / save as PDF</button>
+    <button id="tplBtn" type="button" class="detail">Download CSV template</button>
+  </div>
+
+  <section class="card" id="detailsCard">
+    <details class="fold">
+    <summary><h2>Full numbers</h2><span class="fold-hint" aria-hidden="true"></span></summary>
+    <p class="lede">Every number behind the page. <span class="up">&#9650; Green</span> means the reading went up and <span class="down">&#9660; red</span> means it went down; the color shows direction, not whether the move is good or bad. "How often" is the share of the past 120 months a signal spent beyond &plusmn;1 and beyond &plusmn;1.5.</p>
+    <div class="tablewrap" id="groups"></div>
+    </details>
   </section>
 
   <section class="card" id="methodCard">
@@ -959,6 +1057,14 @@ function render(){
   real.forEach(function(s){ var b = baseRate(s.e.id); if(b){ pool.n += b.n; pool.w += b.nw; pool.a += b.na; } });
   document.getElementById('levelNote').textContent = pool.n ? 'Over the past 10 years, a signal was beyond ±1 in '+Math.round(100*pool.w/pool.n)+
     '% of months and beyond ±1.5 in '+Math.round(100*pool.a/pool.n)+'% on average (a normal bell curve gives 32% and 13%). A Watch is common and is not an alarm.' : '';
+  if(pool.n){
+    Array.prototype.forEach.call(document.querySelectorAll('.faqW'), function(n){ n.textContent = Math.round(100*pool.w/pool.n)+'%'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.faqA'), function(n){ n.textContent = Math.round(100*pool.a/pool.n)+'%'; });
+  }
+  // Status in the section bar: counts across the eight signals and the newest data date.
+  var nc = {alert:0, watch:0, normal:0};
+  real.forEach(function(s){ nc[level(s.z)]++; });
+  document.getElementById('navStat').textContent = real.length ? nc.alert+' Alert · '+nc.watch+' Watch · '+nc.normal+' Normal · '+dayMonth(newest) : '';
 
   // Horizon cards: long-term and short-term, each signal with its level, its date and any lag.
   var vol = byId.volatility, cr = byId.credit;
@@ -1018,6 +1124,7 @@ function render(){
   }
   renderHistory();
   renderTable(st);
+  renderScored(st);
   renderMoves(st);
   drawHeat();
   renderMethod();
@@ -1328,8 +1435,13 @@ function openHistory(id){
 }
 document.addEventListener('click', function(ev){
   if(!ev.target.closest) return;
-  var a = ev.target.closest('[data-open]'), link = ev.target.closest('a[href^="#"]');
+  var a = ev.target.closest('[data-open]'), link = ev.target.closest('a[href^="#"]'), kr = ev.target.closest('[data-krange]');
   if(a){ ev.preventDefault(); openHistory(a.getAttribute('data-open')); return; }
+  if(kr){
+    keyYears = +kr.getAttribute('data-krange');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-krange]'), function(b){ var on = b===kr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    drawKey(); return;
+  }
   // A link to a folded section opens it on the way.
   if(link){
     var t = document.getElementById(link.getAttribute('href').slice(1));
@@ -1343,12 +1455,105 @@ window.addEventListener('beforeprint', function(){
   Array.prototype.forEach.call(document.querySelectorAll('details.fold, details.more'), function(d){ d.open = true; });
 });
 
-// ---------- Key chart: bond term premium and equity risk premium scores, last 10 years ----------
+// ---------- Where a score sits: five zones on a −3..+3 scale, with a marker ----------
+function zoneBar(z, big){
+  var p = (Math.max(-3, Math.min(3, z)) + 3) / 6 * 100;
+  return '<div class="zbar'+(big ? ' big' : '')+'" aria-hidden="true"><div class="zb-track">'+
+    '<i class="zb-z comp"></i><i class="zb-z wlow"></i><i class="zb-z mid"></i><i class="zb-z whigh"></i><i class="zb-z exh"></i>'+
+    '<b class="zb-mark" style="left:'+p.toFixed(1)+'%"></b></div>'+
+    (big ? '<div class="zb-ticks"><span style="left:25%">&minus;1.5</span><span style="left:33.33%">&minus;1</span><span style="left:66.67%">+1</span><span style="left:75%">+1.5</span></div>'+
+           '<div class="zb-names"><span>Alert low</span><span>Normal</span><span>Alert high</span></div>' : '')+'</div>';
+}
+// ---------- Side card next to a signal's history: today, how long, where, and compared with before ----------
+function gaugeCard(e){
+  var s = current.filter(function(x){ return x.e.id===e.id; })[0];
+  if(!s || s.z===undefined || s.status!=='real') return '';
+  var mz = monthlyZ(e.id), zn = zone(s.z);
+  if(!mz.length) return '';
+  // Months in a row in today's zone, counting back from the newest month.
+  var run = 0; for(var i = mz.length-1; i >= 0 && zone(mz[i].v)===zn; i--) run++;
+  var last = mz[mz.length-1], prev = mz.length > 1 ? mz[mz.length-2] : null;
+  var yrAgo = mz.filter(function(p){ return monthIndex(p.month)===monthIndex(last.month)-12; })[0];
+  var cmp = function(label, p){
+    if(!p) return '';
+    var d = s.z - p.v;
+    return '<div class="gc-cmp"><p class="gc-k">'+label+' &middot; '+esc(monthName(p.month))+'</p>'+
+      '<p class="gc-v z-'+zone(p.v)+'">'+zfmt(p.v)+'</p><p class="gc-d">'+colored(d, sign(d)+Math.abs(d).toFixed(2))+' to now</p></div>';
+  };
+  return '<aside class="gcard" aria-label="'+esc(e.name+' today')+'">'+
+    '<p class="gc-head"><span>'+esc(SHORT[e.id])+'</span><span>'+esc(s.date.length===7 ? monthName(s.date) : prettyDate(s.date))+'</span></p>'+
+    '<p class="gc-score z-'+zn+'">'+zfmt(s.z)+'</p>'+
+    '<p class="gc-zone z-'+zn+'">'+esc(zoneLabel(s.z))+'</p>'+
+    '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z).toLowerCase())+' for '+run+' months in a row' : 'new this month')+'</p>'+
+    zoneBar(s.z, true)+
+    '<div class="gc-cmps">'+cmp('Month before', prev)+cmp('A year earlier', yrAgo)+'</div>'+
+    '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p></aside>';
+}
+// ---------- The eight signals, scored: one row each ----------
+// "Right now": what the reading is, in words, from its level.
+var NOWTXT = {
+  erp:          function(v){ return 'Earnings yield minus 10-year yield: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
+  real_rate:    function(v){ return '10-year yield minus inflation: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
+  breakeven:    function(v){ return 'Expected yearly inflation, next 10 years: '+(v*100).toFixed(2)+'%'; },
+  term_premium: function(v){ return 'Extra yield for holding 10-year bonds: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
+  volatility:   function(v){ return 'VIX, monthly average: '+v.toFixed(1); },
+  momentum:     function(v){ return '12-month US stock market return: '+sign(v)+(Math.abs(v)*100).toFixed(1)+'%'; },
+  yield_curve:  function(v){ return '10-year minus 2-year yield: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
+  credit:       function(v){ return 'Baa yield minus 10-year yield: '+(v*100).toFixed(2)+' points'; }
+};
+// A small line of the last 12 months of scores, with the newest point marked.
+function miniSpark(id){
+  var pts = monthlyZ(id).slice(-13);
+  if(pts.length < 2) return '';
+  var W = 120, H = 32, m = 3;
+  pts.forEach(function(p){ m = Math.max(m, Math.ceil(Math.abs(p.v))); });
+  var X = function(j){ return 3 + j / (pts.length-1) * (W - 10); }, Y = function(v){ return 3 + (m - v) / (2*m) * (H - 6); };
+  var last = pts[pts.length-1], col = {comp:'var(--low-ink)', wlow:'var(--low-ink)', mid:'var(--ink-2)', whigh:'var(--high-ink)', exh:'var(--high-ink)'}[zone(last.v)];
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">'+
+    '<line x1="3" x2="'+(W-7)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--grid)"/>'+
+    '<path d="'+pts.map(function(p, j){ return (j ? 'L' : 'M')+X(j).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+'" style="fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round"/>'+
+    '<circle cx="'+X(pts.length-1)+'" cy="'+Y(last.v)+'" r="3" style="fill:'+(last.full ? col : 'var(--surface)')+';stroke:'+col+';stroke-width:1.5"/></svg>';
+}
+function renderScored(st){
+  var newest = newestDate(st);
+  var html = '<table class="scored"><thead><tr><th>Signal</th><th>Right now</th><th class="num">Score</th><th class="num">vs month before</th><th>Last 12 months</th><th>Low &larr; &rarr; High</th></tr></thead><tbody>';
+  Object.keys(GROUPS).forEach(function(g){
+    html += '<tr class="grouprow"><td colspan="6">'+GROUPS[g]+'</td></tr>';
+    st.filter(function(s){ return s.e.group===g; }).forEach(function(s){
+      var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', mv = has && s.status==='real' ? monthMove(s.e.id) : null;
+      html += '<tr data-open="'+s.e.id+'" class="srow" title="'+esc(has ? firstSentence(meaning(s.e, s.z))+' Click to see its history.' : '')+'">'+
+        '<td class="eng">'+esc(s.e.name)+'<span class="small">'+esc(s.e.what)+'</span></td>'+
+        '<td class="s-now">'+(has && s.lv!==undefined && NOWTXT[s.e.id] ? esc(NOWTXT[s.e.id](s.lv)) : '—')+
+          (has && s.date ? '<span class="small">'+esc(asofText(s, newest))+'</span>' : '')+'</td>'+
+        '<td class="num s-score z-'+zn+'">'+(has ? zfmt(s.z)+(s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'<span class="small">'+esc(zoneLabel(s.z))+'</span>' : '—')+'</td>'+
+        '<td class="num">'+(mv ? colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+'<span class="small">since '+esc(monthName(mv.from.month))+'</span>' : '—')+'</td>'+
+        '<td class="spark">'+(has && s.status==='real' ? miniSpark(s.e.id) : '')+'</td>'+
+        '<td>'+(has ? zoneBar(s.z, false) : '')+'</td></tr>';
+    });
+  });
+  document.getElementById('scoredTable').innerHTML = html + '</tbody></table>';
+}
+// ---------- Section bar: highlight the section in view ----------
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('.sn-links a'));
+  var seen = {};
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ seen[en.target.id] = en.isIntersecting ? en.intersectionRatio : 0; });
+    var best = null, top = -1;
+    links.forEach(function(a){ var id = a.getAttribute('href').slice(1); if((seen[id] || 0) > top){ top = seen[id] || 0; best = a; } });
+    links.forEach(function(a){ a.classList.toggle('on', a===best && top > 0); });
+  }, {rootMargin:'-60px 0px -45% 0px', threshold:[0, .1, .25, .5, .75, 1]});
+  links.forEach(function(a){ var t = document.getElementById(a.getAttribute('href').slice(1)); if(t) io.observe(t); });
+})();
+
+// ---------- Key chart: bond term premium and equity risk premium scores (10 years unless another period is picked) ----------
+var keyYears = 10;
 function drawKey(){
   var el = document.getElementById('keyChart'); if(!el) return;
   var KS = [{id:'term_premium', col:'var(--ink)', name:'Bond term premium', short:'Term premium'},
             {id:'erp', col:'var(--red)', name:'Equity risk premium', short:'Equity premium'}];
-  KS.forEach(function(k){ k.pts = monthlyZ(k.id).slice(-121); });
+  KS.forEach(function(k){ var all = monthlyZ(k.id); k.pts = keyYears ? all.slice(-(keyYears*12+1)) : all; });
   var all = KS.filter(function(k){ return k.pts.length; });
   if(!all.length){ el.innerHTML = '<div class="waiting">Waiting for data.</div>'; return; }
   var i0 = Infinity, i1 = -Infinity, m = 3;
@@ -1368,8 +1573,9 @@ function drawKey(){
          '<text x="'+(ml-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(v>0 ? '+' : (v<0 ? '−' : ''))+Math.abs(v)+'</text>';
   });
   s += '<text x="'+(ml+6)+'" y="'+(Y(m)+12)+'">Alert (high)</text><text x="'+(ml+6)+'" y="'+(Y(-m)-5)+'">Alert (low)</text>';
+  var spanY = (i1 - i0) / 12, stepY = spanY > 60 ? 20 : (spanY > 30 ? 10 : (spanY > 14 ? 5 : 2));
   for(var yr = Math.ceil(i0/12); yr*12 <= i1; yr++){
-    if(yr % 2) continue;
+    if(yr % stepY) continue;
     var gx = X(yr*12);
     s += '<line x1="'+gx+'" x2="'+gx+'" y1="'+(mt+ph)+'" y2="'+(mt+ph+4)+'" style="stroke:var(--axis)"/><text x="'+gx+'" y="'+(H-6)+'" text-anchor="middle">'+yr+'</text>';
   }
@@ -1610,10 +1816,10 @@ function renderHistory(){
       pts.slice().reverse().map(function(p){ return '<tr><td>'+esc(prettyDate(p.date))+'</td><td class="num">'+esc(histFmt(p.v, unit))+'</td><td>'+esc(STATUS_LABEL[p.status]||p.status)+(p.mtd?', month to date (provisional)':'')+'</td></tr>'; }).join('')+
       '</tbody></table></div></details>';
   }
-  box.innerHTML = h;
+  box.innerHTML = '<div class="hgrid"><div class="hmain">'+h+'</div>'+gaugeCard(e)+'</div>';
   drawHistory();
   var re = function(sel){ renderHistory(); refocus(sel); };
-  document.getElementById('histSel').addEventListener('change', function(){ histId = this.value; re('#histSel'); });
+  document.getElementById('histSel').addEventListener('change', function(){ histId = this.value; histUser = true; re('#histSel'); });
   Array.prototype.forEach.call(box.querySelectorAll('[data-m]'), function(b){
     b.addEventListener('click', function(){ histMetric = b.getAttribute('data-m'); re('#history [data-m="'+histMetric+'"]'); });
   });
