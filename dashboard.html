@@ -550,6 +550,26 @@ table.scored .s-score.z-comp,table.scored .s-score.z-wlow{color:var(--low-ink)}
 table.scored .s-score.z-exh,table.scored .s-score.z-whigh{color:var(--high-ink)}
 table.scored .s-score .small{font-size:11.5px;font-weight:600;color:inherit}
 table.scored .spark svg{display:block}
+table.scored .s-link{font-weight:600;color:var(--ink);text-decoration:none}
+table.scored .s-link:hover{text-decoration:underline}
+.s-link:focus-visible,.dk-cell:focus-visible,.lt-link:focus-visible,.sn-links a:focus-visible,.jump a:focus-visible{outline:2px solid var(--kicker);outline-offset:2px;border-radius:2px}
+[data-tip]{cursor:help}
+/* On phones the scored table becomes one card per signal, with no sideways scrolling */
+@media (max-width:760px){
+  table.scored{min-width:0}
+  table.scored thead{display:none}
+  table.scored,table.scored tbody,table.scored tr,table.scored td{display:block;width:100%}
+  table.scored tr.grouprow td{padding:16px 2px 6px}
+  table.scored tr.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 2px;border-bottom:1px solid var(--grid)}
+  table.scored tr.srow td{padding:0;border:0;background:none}
+  table.scored td.eng{grid-column:1;grid-row:1}
+  table.scored td.s-score{grid-column:2;grid-row:1;text-align:right}
+  table.scored td.s-now{grid-column:1/-1;min-width:0}
+  table.scored td.s-chg{grid-column:1;text-align:left}
+  table.scored td.spark{grid-column:2}
+  table.scored td.s-bar{grid-column:1/-1}
+  table.scored .zbar{width:100%}
+}
 /* Signal history with a side card */
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}
 .gcard{position:sticky;top:64px;padding:16px 18px;border:1px solid var(--ink);background:var(--surface)}
@@ -1082,7 +1102,7 @@ function render(){
       var lag = has ? lagText(s.date, newest) : '';
       var when = has && s.date ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+(lag ? ' · '+lag : '') : '';
       var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') : '';
-      return '<a class="dk-cell z-'+zn+'" href="#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
+      return '<a class="dk-cell z-'+zn+'" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
         '<span class="dk-head"><span class="dk-name">'+esc(SHORT[s.e.id])+'</span><span class="dk-when">'+esc(when)+'</span></span>'+
         '<span class="dk-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</span>'+
         '<span class="dk-label">'+(has ? LABEL[zn] : 'No data yet')+'</span>'+
@@ -1188,7 +1208,7 @@ function renderChart(st){
     var s = st[+r.getAttribute('data-i')];
     var show = function(x, y){ showTip(s, x, y); };
     var toggle = function(){
-      histId = histId===s.e.id ? null : s.e.id; histUser = true;
+      histId = histId===s.e.id ? null : s.e.id; histUser = true; writeState();
       hideTip(); renderHistory();
       if(histId) document.getElementById('history').scrollIntoView({block:'nearest', behavior: REDUCED ? 'auto' : 'smooth'});
     };
@@ -1396,7 +1416,7 @@ function renderMoves(st){
       '<h3 class="lt-h">'+esc(x.s.e.name)+(x.mv.d > 0 ? ' rose' : ' fell')+' from '+zfmt(a.v)+' to '+zfmt(b.v)+'</h3>'+
       '<p class="lt-sum">The score moved '+sign(x.mv.d)+Math.abs(x.mv.d).toFixed(2)+' from '+esc(when(a))+' to '+esc(when(b))+'. '+
         (za!==zb ? 'Now ' : 'Still ')+esc(zoneLabel(b.v))+'.'+esc(more)+'</p>'+
-      '<a class="lt-link" href="#chartCard" data-open="'+x.s.e.id+'">See its history &rarr;</a></div>'+
+      '<a class="lt-link" href="?signal='+x.s.e.id+'#chartCard" data-open="'+x.s.e.id+'">See its history &rarr;</a></div>'+
       '<div class="lt-chart" data-spark="'+x.s.e.id+'"></div></article>';
   }).join('') || '<p class="lt-none">No signal\'s score moved by 0.5 or more since last month.</p>';
   drawSparks();
@@ -1429,18 +1449,19 @@ function drawSparks(){
 }
 // Desk cells and "See its history" links open that signal's history under the chart.
 function openHistory(id){
-  histId = id; histUser = true; renderHistory();
+  histId = id; histUser = true; renderHistory(); writeState();
   var h = document.getElementById('chartCard');
   if(h) h.scrollIntoView({block:'start', behavior: REDUCED ? 'auto' : 'smooth'});
 }
 document.addEventListener('click', function(ev){
   if(!ev.target.closest) return;
   var a = ev.target.closest('[data-open]'), link = ev.target.closest('a[href^="#"]'), kr = ev.target.closest('[data-krange]');
+  // A tap on a small chart shows its readout instead of opening the history.
+  if(a && ev.target.closest('.spark, .zbar')) return;
   if(a){ ev.preventDefault(); openHistory(a.getAttribute('data-open')); return; }
   if(kr){
     keyYears = +kr.getAttribute('data-krange');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-krange]'), function(b){ var on = b===kr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    drawKey(); return;
+    syncKeyButtons(); drawKey(); writeState(); return;
   }
   // A link to a folded section opens it on the way.
   if(link){
@@ -1455,10 +1476,57 @@ window.addEventListener('beforeprint', function(){
   Array.prototype.forEach.call(document.querySelectorAll('details.fold, details.more'), function(d){ d.open = true; });
 });
 
+// ---------- Shareable links: the address keeps the chosen signal and periods ----------
+// ?signal=erp&period=5y&view=level&key=20 opens the page with that history and key chart.
+var HIST_PERIODS = ['1y', '3y', '5y', 'all'], KEY_PERIODS = {'5':5, '10':10, '20':20, 'all':0};
+var scrollToHist = false;
+function readState(){
+  var q = new URLSearchParams(location.search), sig = q.get('signal');
+  var ok = !!(sig && engineById(sig));
+  if(ok){ histId = sig; histUser = true; } else { histUser = false; }
+  histRange = HIST_PERIODS.indexOf(q.get('period')) >= 0 ? q.get('period') : 'all';
+  histMetric = q.get('view')==='level' ? 'level' : 'z_score';
+  keyYears = (q.get('key') in KEY_PERIODS) ? KEY_PERIODS[q.get('key')] : 10;
+  return ok;
+}
+function stateURL(forShare){
+  var q = new URLSearchParams();
+  if(histId && (histUser || forShare)) q.set('signal', histId);
+  if(histRange!=='all') q.set('period', histRange);
+  if(histMetric==='level') q.set('view', 'level');
+  if(keyYears!==10) q.set('key', keyYears ? String(keyYears) : 'all');
+  var s = q.toString();
+  return location.pathname + (s ? '?'+s : '');
+}
+// Each choice becomes a browser history step, so the back button undoes it.
+function writeState(){
+  try{ var u = stateURL(false); if(u !== location.pathname + location.search) history.pushState(null, '', u + location.hash); }catch(err){}
+}
+function syncKeyButtons(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-krange]'), function(b){
+    var on = +b.getAttribute('data-krange')===keyYears; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
+}
+window.addEventListener('popstate', function(){
+  readState(); syncKeyButtons(); render();
+});
+// ---------- Hover or tap readouts for small charts: data-tip="value|label|note" ----------
+var tipFromData = false;
+function dataTip(ev){
+  var t = ev.target.closest ? ev.target.closest('[data-tip]') : null;
+  if(!t){ if(tipFromData){ hideTip(); tipFromData = false; } return; }
+  var p = t.getAttribute('data-tip').split('|');
+  tipLines([['tv', p[0]], ['tn', p[1] || ''], ['', p[2] || '']].filter(function(l){ return l[1]; }), ev.clientX, ev.clientY);
+  tipFromData = true;
+}
+document.addEventListener('pointermove', function(ev){ if(ev.pointerType!=='touch') dataTip(ev); });
+document.addEventListener('pointerdown', dataTip);
+document.addEventListener('scroll', function(){ if(tipFromData){ hideTip(); tipFromData = false; } }, {passive:true});
+
 // ---------- Where a score sits: five zones on a −3..+3 scale, with a marker ----------
 function zoneBar(z, big){
   var p = (Math.max(-3, Math.min(3, z)) + 3) / 6 * 100;
-  return '<div class="zbar'+(big ? ' big' : '')+'" aria-hidden="true"><div class="zb-track">'+
+  return '<div class="zbar'+(big ? ' big' : '')+'" aria-hidden="true" data-tip="'+esc(zfmt(z)+'|'+zoneLabel(z)+'|Watch beyond ±1, Alert beyond ±1.5')+'"><div class="zb-track">'+
     '<i class="zb-z comp"></i><i class="zb-z wlow"></i><i class="zb-z mid"></i><i class="zb-z whigh"></i><i class="zb-z exh"></i>'+
     '<b class="zb-mark" style="left:'+p.toFixed(1)+'%"></b></div>'+
     (big ? '<div class="zb-ticks"><span style="left:25%">&minus;1.5</span><span style="left:33.33%">&minus;1</span><span style="left:66.67%">+1</span><span style="left:75%">+1.5</span></div>'+
@@ -1512,7 +1580,13 @@ function miniSpark(id){
   return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">'+
     '<line x1="3" x2="'+(W-7)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--grid)"/>'+
     '<path d="'+pts.map(function(p, j){ return (j ? 'L' : 'M')+X(j).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+'" style="fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round"/>'+
-    '<circle cx="'+X(pts.length-1)+'" cy="'+Y(last.v)+'" r="3" style="fill:'+(last.full ? col : 'var(--surface)')+';stroke:'+col+';stroke-width:1.5"/></svg>';
+    '<circle cx="'+X(pts.length-1)+'" cy="'+Y(last.v)+'" r="3" style="fill:'+(last.full ? col : 'var(--surface)')+';stroke:'+col+';stroke-width:1.5"/>'+
+    // One invisible strip per month, so hovering or tapping reads that month's score.
+    pts.map(function(p, j){
+      var w = (W - 10) / (pts.length - 1);
+      return '<rect x="'+(X(j) - w/2).toFixed(1)+'" y="0" width="'+w.toFixed(1)+'" height="'+H+'" style="fill:transparent" data-tip="'+
+        esc(zfmt(p.v)+'|'+monthName(p.month)+(p.full ? '' : ' so far')+'|'+zoneLabel(p.v))+'"/>';
+    }).join('')+'</svg>';
 }
 function renderScored(st){
   var newest = newestDate(st);
@@ -1521,14 +1595,15 @@ function renderScored(st){
     html += '<tr class="grouprow"><td colspan="6">'+GROUPS[g]+'</td></tr>';
     st.filter(function(s){ return s.e.group===g; }).forEach(function(s){
       var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', mv = has && s.status==='real' ? monthMove(s.e.id) : null;
+      // The signal name is a real link, so keyboard users can Tab to it and press Enter; the whole row also opens the history.
       html += '<tr data-open="'+s.e.id+'" class="srow" title="'+esc(has ? firstSentence(meaning(s.e, s.z))+' Click to see its history.' : '')+'">'+
-        '<td class="eng">'+esc(s.e.name)+'<span class="small">'+esc(s.e.what)+'</span></td>'+
+        '<td class="eng"><a class="s-link" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'">'+esc(s.e.name)+'</a><span class="small">'+esc(s.e.what)+'</span></td>'+
         '<td class="s-now">'+(has && s.lv!==undefined && NOWTXT[s.e.id] ? esc(NOWTXT[s.e.id](s.lv)) : '—')+
           (has && s.date ? '<span class="small">'+esc(asofText(s, newest))+'</span>' : '')+'</td>'+
         '<td class="num s-score z-'+zn+'">'+(has ? zfmt(s.z)+(s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'<span class="small">'+esc(zoneLabel(s.z))+'</span>' : '—')+'</td>'+
-        '<td class="num">'+(mv ? colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+'<span class="small">since '+esc(monthName(mv.from.month))+'</span>' : '—')+'</td>'+
+        '<td class="num s-chg">'+(mv ? colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+'<span class="small">since '+esc(monthName(mv.from.month))+'</span>' : '—')+'</td>'+
         '<td class="spark">'+(has && s.status==='real' ? miniSpark(s.e.id) : '')+'</td>'+
-        '<td>'+(has ? zoneBar(s.z, false) : '')+'</td></tr>';
+        '<td class="s-bar">'+(has ? zoneBar(s.z, false) : '')+'</td></tr>';
     });
   });
   document.getElementById('scoredTable').innerHTML = html + '</tbody></table>';
@@ -1801,7 +1876,7 @@ function renderHistory(){
     ENGINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===e.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
     '<span class="seg" role="group" aria-label="Measure">'+seg([['z_score','Score'],['level','Level']], histMetric, 'data-m')+'</span>'+
     '<span class="seg" role="group" aria-label="Period">'+seg(RANGES, histRange, 'data-r')+'</span>'+
-    '<button type="button" id="histClose">Close</button></div></div>'+
+    '<button type="button" id="histCopy" title="Copy a link to this signal and period">Copy link</button><button type="button" id="histClose">Close</button></div></div>'+
     '<div class="hplot" id="hplot" tabindex="0" role="img" aria-label="'+
     esc(e.name+' '+(isZ?'score':'level')+' over time, '+pts.length+' readings. Use the left and right arrow keys to read each one.')+'"></div>';
   var note;
@@ -1818,8 +1893,19 @@ function renderHistory(){
   }
   box.innerHTML = '<div class="hgrid"><div class="hmain">'+h+'</div>'+gaugeCard(e)+'</div>';
   drawHistory();
-  var re = function(sel){ renderHistory(); refocus(sel); };
+  var re = function(sel){ renderHistory(); writeState(); refocus(sel); };
   document.getElementById('histSel').addEventListener('change', function(){ histId = this.value; histUser = true; re('#histSel'); });
+  // Copy a link that opens this signal and period for whoever receives it.
+  document.getElementById('histCopy').addEventListener('click', function(){
+    var b = this, url = location.origin + stateURL(true) + '#chartCard';
+    var done = function(ok){ b.textContent = ok ? 'Link copied' : 'Copy failed'; setTimeout(function(){ b.textContent = 'Copy link'; }, 1800); };
+    try{ navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); }catch(err){ done(false); }
+  });
+  // A shared link opens here once this signal's data has arrived.
+  if(scrollToHist && histPts.length){
+    scrollToHist = false;
+    setTimeout(function(){ document.getElementById('chartCard').scrollIntoView({block:'start'}); }, 60);
+  }
   Array.prototype.forEach.call(box.querySelectorAll('[data-m]'), function(b){
     b.addEventListener('click', function(){ histMetric = b.getAttribute('data-m'); re('#history [data-m="'+histMetric+'"]'); });
   });
@@ -1828,7 +1914,7 @@ function renderHistory(){
   });
   document.getElementById('histClose').addEventListener('click', function(){
     var i = ENGINES.indexOf(engineById(histId));
-    histId = null; hideTip(); renderHistory(); refocus('#chart .crow[data-i="'+i+'"]');
+    histId = null; hideTip(); renderHistory(); writeState(); refocus('#chart .crow[data-i="'+i+'"]');
   });
 }
 
@@ -2530,6 +2616,9 @@ window.addEventListener('resize', function(){
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function(){ if(histId) drawHistory(); drawFrontier(); drawFundHistory(); drawHeat(); drawKey(); drawSparks(); }, 150);
 });
+// A shared link (?signal=...) opens that signal's history once its data arrives.
+if(readState()) scrollToHist = true;
+syncKeyButtons();
 render();
 
 // When served from a web address (e.g. GitHub Pages), read inputs/<engine id>.csv automatically.
