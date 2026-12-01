@@ -515,7 +515,7 @@ html{scroll-padding-top:60px}
 .sn-home{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}
 .sn-links{display:flex;flex:1;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .sn-links::-webkit-scrollbar{display:none}
-.sn-links a{padding:13px 10px 11px;border-bottom:2px solid transparent;font-size:13.5px;font-weight:550;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.sn-links a{padding:13px 8px 11px;border-bottom:2px solid transparent;font-size:13px;font-weight:550;color:var(--ink-2);text-decoration:none;white-space:nowrap}
 .sn-links a:hover{color:var(--ink)}
 .sn-links a.on{color:var(--ink);border-bottom-color:var(--qm)}
 .sn-stat{font:600 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
@@ -647,9 +647,9 @@ details.more[open] > summary{margin-bottom:12px}
 <div class="ticker" id="ticker" aria-label="Signal ticker"></div>
 <nav class="secnav" id="secnav" aria-label="Sections">
   <div class="secnav-in">
-    <a href="#top" class="sn-home">Team 5</a>
+    <a href="#top" class="sn-home">Summary</a>
     <div class="sn-links">
-      <a href="#desk">Signals</a><a href="#chartCard">History</a><a href="#scored">Scored</a><a href="#movesCard">Changes</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Limits</a><a href="#faqCard">Questions</a><a href="#allocCard">Teams 2 &amp; 3</a><a href="#methodCard">Method</a>
+      <a href="#desk">Snapshot</a><a href="#chartCard">Time series</a><a href="#scored">Z-score table</a><a href="#movesCard">1M changes</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Caveats</a><a href="#faqCard">FAQ</a><a href="#allocCard">Allocation &amp; funds</a><a href="#methodCard">Methodology</a>
     </div>
     <span class="sn-stat" id="navStat"></span>
   </div>
@@ -662,7 +662,7 @@ details.more[open] > summary{margin-bottom:12px}
       <p class="kicker">Cross-Asset Macro Risk Dashboard &middot; updated every weekday</p>
       <h1 id="heroQ">Is investment risk adequately compensated<span class="qm">?</span></h1>
       <p class="lead" id="takeaway"></p>
-      <p class="jump noprint"><a href="#desk">See the eight signals &darr;</a><a href="#scored">Read the details &darr;</a><a href="#faqCard">Questions &darr;</a><a href="#limitsCard">What it cannot tell you &darr;</a></p>
+      <p class="jump noprint"><a href="#desk">Snapshot &darr;</a><a href="#scored">Z-score table &darr;</a><a href="#faqCard">FAQ &darr;</a><a href="#limitsCard">Caveats &darr;</a></p>
       <p class="byline"><span id="sub"></span>. <span id="coverage"></span></p>
     </div>
     <aside class="keycard frame" aria-labelledby="keyTitle">
@@ -681,7 +681,7 @@ details.more[open] > summary{margin-bottom:12px}
   <section class="desk" id="desk" aria-labelledby="deskTitle">
     <div class="deskbox frame">
       <div class="dk-top">
-        <h2 class="dk-title" id="deskTitle">Signal desk &mdash; eight risk signals, two horizons</h2>
+        <h2 class="dk-title" id="deskTitle">Snapshot &mdash; today's z-score for each signal, by horizon</h2>
         <p class="dk-note">colors describe today's condition, not expected returns</p>
       </div>
       <div id="tiles"></div>
@@ -696,8 +696,8 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="chartCard">
-    <h2>Signal history</h2>
-    <p class="lede">Each signal is scored against its own history. 0 is normal. Beyond &plusmn;1 is a <b>Watch</b>, an early sign; beyond &plusmn;1.5 is an <b>Alert</b>, the strategy memo's zones. Both levels are fixed in advance. Pick a signal in the menu below, or click it in the signal desk, to see how it has moved.</p>
+    <h2>Time series: one signal's z-score over time</h2>
+    <p class="lede">Each signal is scored against its own history. 0 is normal. Beyond &plusmn;1 is a <b>Watch</b>, an early sign; beyond &plusmn;1.5 is an <b>Alert</b>, the strategy memo's zones. Both levels are fixed in advance. Pick a signal in the menu below, or click it in the snapshot, to see how it has moved.</p>
     <p class="levelnote" id="levelNote"></p>
     <div class="history" id="history"></div>
     <details class="more" id="scaleMore">
@@ -715,14 +715,14 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="scored">
-    <h2>The eight signals, scored</h2>
+    <h2>Z-score table: all eight signals</h2>
     <p class="lede">One line per signal: what it reads today, its score, how the score moved since last month, its last 12 months, and where it sits between low and high. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5.</p>
     <div class="tablewrap" id="scoredTable"></div>
   </section>
 
   <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
     <div class="lt-head">
-      <h2 class="lt-title" id="movesTitle">Latest changes<span class="dot">.</span></h2>
+      <h2 class="lt-title" id="movesTitle">One-month changes<span class="dot">.</span></h2>
       <p class="lt-upd" id="movesUpd"></p>
     </div>
     <p class="lt-lede">Signals whose score moved by 0.5 or more since the previous month, up to three. A month-to-date reading is compared with the last full month.</p>
@@ -730,7 +730,7 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="heatCard">
-    <h2>Signal history at a glance</h2>
+    <h2>Heatmap: all z-scores by month</h2>
     <p class="lede">Each row is one signal and each column one month. Blue is low and orange high; the stronger the color, the further from normal (Watch from &plusmn;1, Alert from &plusmn;1.5). Hover or tap a cell to read it. The bottom row marks months when the memo's combined warning was on.</p>
     <div class="heatctl noprint"><span class="seg" role="group" aria-label="Period" id="heatRange"></span></div>
     <div class="heatlegend" aria-hidden="true"><span>&minus;3</span><i id="heatGrad"></i><span>+3</span><span class="small" style="display:inline;margin-left:10px">Blank: no data that month</span></div>
@@ -738,7 +738,7 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="limitsCard">
-    <h2>What this page can and cannot tell you</h2>
+    <h2>Caveats: what this page can and cannot tell you</h2>
     <p class="lede">The signals compare today's market prices with their own history. They are one input to First Bank's investment process, not a forecast and not investment advice.</p>
     <div class="limits">
       <div>
@@ -767,7 +767,7 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="faqCard">
-    <h2>Questions</h2>
+    <h2>FAQ</h2>
     <div class="faq">
       <details><summary>What do Watch and Alert mean?</summary><p>Each signal is scored against its own past 10 years (3 years for the real interest rate). A score beyond &plusmn;1 is a Watch, an early sign. Beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Over the past 10 years, a signal was beyond &plusmn;1 in <span class="faqW">about half</span> of all months and beyond &plusmn;1.5 in <span class="faqA">about a quarter</span>, so a Watch is common and is not an alarm.</p></details>
       <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.</p></details>
@@ -815,7 +815,7 @@ details.more[open] > summary{margin-bottom:12px}
 
   <section class="card" id="methodCard">
     <details class="fold">
-    <summary><h2>How each signal is built</h2><span class="fold-hint" aria-hidden="true"></span></summary>
+    <summary><h2>Methodology: how each signal is built</h2><span class="fold-hint" aria-hidden="true"></span></summary>
     <p class="lede">Every signal is a monthly reading from public data, scored against its own past. Full details and code: <a href="https://github.com/Jian-Chen998/team5-macro-dashboard/blob/main/engines/README.md" target="_blank" rel="noopener">engines/README.md</a>.</p>
     <div class="tablewrap" id="methodTable"></div>
     <ul class="notes">
@@ -1857,7 +1857,7 @@ function renderHistory(){
     r.classList.toggle('sel', on); r.setAttribute('aria-expanded', String(on));
   });
   if(!histId){
-    box.innerHTML = '<p class="howto" style="margin:0">Pick a signal in the signal desk above to see how it has moved over time.</p>';
+    box.innerHTML = '<p class="howto" style="margin:0">Pick a signal in the snapshot above to see how it has moved over time.</p>';
     return;
   }
   var e = engineById(histId), every = series(e.id, histMetric), yrs = 0, pts = every;
