@@ -222,6 +222,11 @@ body.details th.detail, body.details td.detail{display:table-cell}
 .howto{font-size:13px;color:var(--ink-2);margin:0 0 12px}
 .notes{margin:12px 0 0;font-size:12px;color:var(--ink-2);padding-left:18px}
 .notes li{margin:3px 0}
+/* Raw and log scores, under Methodology */
+.logcheck{margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--grid)}
+.lc-lede{margin:2px 0 10px;font-size:13px;line-height:1.5;color:var(--ink-2);max-width:880px}
+table.lctab{min-width:760px}
+table.lctab td{white-space:nowrap}
 .joint{font-size:13px;color:var(--ink-2);margin:12px 0 0;padding-top:12px;border-top:1px solid var(--grid)}
 .joint b{color:var(--ink)}
 select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px 8px}
@@ -806,7 +811,8 @@ details.more[open] > summary{margin-bottom:12px}
       <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.<span class="faqSp"></span> The time series section lists each signal's past Alert spells.</p></details>
       <details><summary>Is this investment advice?</summary><p>No. The signals describe valuation and market stress against history. They are one input to First Bank's investment process, not a trade signal.</p></details>
       <details><summary>How often does the page update?</summary><p>Every weekday, automatically, from public data. The current month is marked "month to date" until it ends. The real interest rate and momentum come from monthly data, so they lag one to two months; each reading shows its date.</p></details>
-      <details><summary>Why is the VIX scored on its downside moves only?</summary><p>The strategy memo scores the VIX against its downside variation, and the page follows the memo as written. Because the VIX history is skewed, the team is also testing a score on the log of the VIX.</p></details>
+      <details><summary>Why is the VIX scored on its downside moves only?</summary><p>The strategy memo scores the VIX against its downside variation, and the page follows the memo as written. Because the VIX history is skewed, it is also scored on its log as a check; see the next question.</p></details>
+      <details><summary>Why not score skewed signals on their logs?</summary><p>Credit spreads and the VIX cannot fall below zero and have long right tails, so we also score them on their logs, with the same rules, as a check.<span class="faqLog"></span> The published score stays on raw values, as set before the check. The full comparison is under Methodology.</p></details>
       <details><summary>Why Moody's Baa spread and not the ICE BofA spreads?</summary><p>FRED keeps only 3 years of ICE BofA spread data, which is too short for a 10-year score. Moody's Baa spread over the 10-year Treasury goes back to 1986.</p></details>
       <details><summary>Which term premium model is used?</summary><p>The Kim-Wright model, published on FRED. The New York Fed's ACM model is an alternative, and a comparison is planned.</p></details>
       <details><summary>Why are the Team 2 and Team 3 panels samples?</summary><p>Their results are built from restricted data (CRSP through WRDS), so they stay internal. The panels below show illustrative samples only, marked "Not a client result".</p></details>
@@ -866,6 +872,12 @@ details.more[open] > summary{margin-bottom:12px}
       <li><b>Percentile.</b> The share of months in the same window with a reading at or below this one.</li>
       <li><b>Curve regime.</b> From the 3-month moves of the 2-year and 10-year yields: steepening or flattening by the spread, bull or bear by whether yields fell or rose on average.</li>
     </ul>
+    <div class="logcheck" id="logCheckBox">
+      <p class="eyebrow">Raw and log scores: a robustness check</p>
+      <p class="lc-lede">Credit spreads and the VIX cannot fall below zero and have long right tails, so a score on raw values can make a reading look more or less unusual than it is. As a check, each is also scored on the log of its value, with the same window and rules. The published score stays on raw values, as set before this check.</p>
+      <div class="tablewrap" id="logCheck"></div>
+      <ul class="notes" id="logNotes"></ul>
+    </div>
     </details>
   </section>
 
@@ -1199,6 +1211,7 @@ function render(){
   renderMoves(st);
   drawHeat();
   renderMethod();
+  renderLogCheck();
 
   var j = document.getElementById('joint');
   if(vol.z!==undefined && cr.z!==undefined){
@@ -1912,6 +1925,105 @@ function renderMethod(){
     h += '<tr><td class="eng">'+esc(e.name)+'</td><td>'+esc(m.method||'')+'</td><td>'+esc(m.source||'')+'</td><td>'+esc(m.scored||'')+'</td><td>'+esc(m.updates||'')+'</td></tr>';
   });
   document.getElementById('methodTable').innerHTML = h + '</tbody></table>';
+}
+
+// ---------- Raw and log scores: a robustness check (Ron, 20 Nov 2026) ----------
+// Credit spreads and the VIX never fall below zero and have long right tails. Each is also scored on the log of its
+// value with the engine's rule (window of calendar months, 80% coverage, population SD; downside SD for the VIX),
+// to see whether its level would change. The published score stays on raw values; nothing here changes it.
+var LOG_CHECK = ['credit', 'volatility'];
+var LOG_DOWNSIDE = {volatility:true};
+var LOG_NAME = {credit:['credit spreads', 'were'], volatility:['the VIX', 'was']};
+// One level per month on a calendar index (a full-month reading wins over a dated one); missing months stay empty.
+function monthlyLevels(id){
+  var b = {};
+  series(id, 'level').forEach(function(p){
+    if(p.status!=='real') return;
+    var k = p.date.slice(0,7), full = p.date.length===7, c = b[k];
+    if(!c || (full && !c.full) || (full===c.full && p.date > c.date)) b[k] = {date:p.date, v:p.v, full:full};
+  });
+  var ks = Object.keys(b).sort();
+  if(!ks.length) return null;
+  var i0 = monthIndex(ks[0]), i1 = monthIndex(ks[ks.length-1]), vals = [];
+  for(var i = i0; i <= i1; i++){ var c = b[monthKey(i)]; vals.push(c ? c.v : NaN); }
+  return {i0:i0, vals:vals};
+}
+// The engine's score rule, for any monthly series.
+function rollZ(vals, win, downside){
+  var need = Math.ceil(0.8 * win), out = vals.map(function(){ return NaN; });
+  for(var j = win - 1; j < vals.length; j++){
+    if(isNaN(vals[j])) continue;
+    var w = vals.slice(j - win + 1, j + 1).filter(function(v){ return !isNaN(v); });
+    if(w.length < need) continue;
+    var n = w.length, mu = w.reduce(function(a, v){ return a + v; }, 0) / n;
+    var sd = Math.sqrt(w.reduce(function(a, v){ return a + (!downside || v < mu ? (v - mu) * (v - mu) : 0); }, 0) / n);
+    if(sd > 0) out[j] = (vals[j] - mu) / sd;
+  }
+  return out;
+}
+function skewness(xs){
+  xs = xs.filter(function(v){ return !isNaN(v); });
+  var n = xs.length; if(n < 3) return NaN;
+  var mu = xs.reduce(function(a, v){ return a + v; }, 0) / n, m2 = 0, m3 = 0;
+  xs.forEach(function(v){ var d = v - mu; m2 += d*d; m3 += d*d*d; });
+  m2 /= n; m3 /= n;
+  return m2 > 0 ? m3 / Math.pow(m2, 1.5) : NaN;
+}
+function ordinal(n){ var s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v-20)%10] || s[v] || s[0]); }
+// Raw (published) and log scores for one signal over its past 120 months, or null without enough history.
+function logCheck(id){
+  var lv = monthlyLevels(id);
+  if(!lv || lv.vals.some(function(v){ return !isNaN(v) && v <= 0; })) return null;
+  var win = ((METHOD[id] || {}).years || 10) * 12;
+  var zl = rollZ(lv.vals.map(function(v){ return Math.log(v); }), win, !!LOG_DOWNSIDE[id]);
+  var pub = {}; monthlyZ(id).forEach(function(p){ pub[p.month] = p.v; });
+  var both = [];
+  zl.forEach(function(l, j){ var k = monthKey(lv.i0 + j); if(!isNaN(l) && pub[k]!==undefined) both.push({k:k, r:pub[k], l:l}); });
+  if(both.length < SPELL_MIN) return null;
+  var last = both.slice(-120), share = function(f){ return last.filter(f).length / last.length; };
+  var tail = lv.vals.slice(-120);
+  return {now: both[both.length-1], n: last.length,
+    same: share(function(p){ return level(p.r)===level(p.l); }),
+    aR: share(function(p){ return Math.abs(p.r) > ALERT; }), aL: share(function(p){ return Math.abs(p.l) > ALERT; }),
+    diff: last.filter(function(p){ return level(p.r)!==level(p.l); }).pop() || null,
+    skR: skewness(tail), skL: skewness(tail.map(function(v){ return Math.log(v); }))};
+}
+function renderLogCheck(){
+  var el = document.getElementById('logCheck'), notes = document.getElementById('logNotes');
+  if(!el) return;
+  var res = LOG_CHECK.map(function(id){ return {id:id, e:engineById(id), c:logCheck(id)}; }).filter(function(x){ return x.c; });
+  var pc = function(v){ return Math.round(v*100)+'%'; }, f2 = function(v){ return (v < 0 ? '−' : '')+Math.abs(v).toFixed(2); };
+  var faq = '';
+  if(!res.length){
+    el.innerHTML = '<div class="waiting">Waiting for data.</div>'; notes.innerHTML = '';
+  } else {
+    var h = '<table class="lctab"><thead><tr><th>Signal</th><th class="num">Skew, past 10 years: raw &rarr; log</th><th>Today, raw score</th><th>Today, log score</th>'+
+      '<th class="num">Beyond &plusmn;1.5, past 120 months: raw &rarr; log</th><th class="num">Same level, past 120 months</th><th class="num">Percentile today</th></tr></thead><tbody>';
+    res.forEach(function(x){
+      var c = x.c, s = current.filter(function(t){ return t.e.id===x.id; })[0];
+      h += '<tr><td class="eng">'+esc(x.e.name)+'<span class="small">'+esc(monthName(c.now.k))+'</span></td>'+
+        '<td class="num">'+f2(c.skR)+' &rarr; '+f2(c.skL)+'</td>'+
+        '<td>'+zfmt(c.now.r)+' &middot; '+esc(zoneLabel(c.now.r))+'</td><td>'+zfmt(c.now.l)+' &middot; '+esc(zoneLabel(c.now.l))+'</td>'+
+        '<td class="num">'+pc(c.aR)+' &rarr; '+pc(c.aL)+'</td><td class="num">'+pc(c.same)+'</td>'+
+        '<td class="num">'+(s && s.pct!==undefined && s.status==='real' ? ordinal(Math.round(s.pct*100)) : '—')+'</td></tr>';
+    });
+    el.innerHTML = h + '</tbody></table>';
+    notes.innerHTML = res.map(function(x){
+      var d = x.c.diff;
+      return '<li><b>'+esc(x.e.name)+'.</b> '+(d ? 'The two scores last gave different levels in '+esc(monthName(d.k))+': '+esc(zoneLabel(d.r))+' on raw values, '+esc(zoneLabel(d.l))+' on logs.'
+        : 'The two scores gave the same level in every one of the past '+x.c.n+' months.')+'</li>';
+    }).join('')+
+      '<li><b>Percentile.</b> It does not change when you take logs, so it gives a third view: the share of the past 10 years\' months at or below today\'s reading.</li>'+
+      '<li><b>Other signals.</b> The other six take values at or below zero, where a log is not defined, except expected inflation, which is skewed to the left; a log would make its skew worse.</li>';
+    var nowDiff = res.filter(function(x){ return level(x.c.now.r)!==level(x.c.now.l); });
+    faq = ' '+(nowDiff.length
+        ? 'Today they give different levels for '+nowDiff.map(function(x){ return LOG_NAME[x.id][0]+' ('+zoneLabel(x.c.now.r)+' on raw values, '+zoneLabel(x.c.now.l)+' on logs)'; }).join(' and ')+'.'
+        : 'Today both give the same level for '+(res.length > 1 ? 'both signals' : LOG_NAME[res[0].id][0])+'.')+
+      ' Over the past 120 months they gave the same level in '+res.map(function(x){ return pc(x.c.same)+' of months for '+LOG_NAME[x.id][0]; }).join(' and ')+'.';
+    var big = res.slice().sort(function(a, b){ return Math.abs(b.c.aL - b.c.aR) - Math.abs(a.c.aL - a.c.aR); })[0];
+    if(Math.abs(big.c.aL - big.c.aR) >= 0.05) faq += ' On logs, '+LOG_NAME[big.id][0]+' '+LOG_NAME[big.id][1]+' beyond ±1.5 in '+pc(big.c.aL)+' of those months instead of '+pc(big.c.aR)+'.';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.faqLog'), function(n){ n.textContent = faq; });
 }
 
 // ---------- Signal history ----------

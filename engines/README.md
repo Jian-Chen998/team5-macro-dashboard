@@ -49,6 +49,7 @@ Every signal has `level`, `z_score`, `chg_3m`, `chg_1y` and `percentile` for eac
 - **Term premium.** The memo allows ACM or Kim-Wright. Kim-Wright is on FRED. ACM is published by the New York Fed as a spreadsheet and could replace it.
 - **Breakeven.** This is the plain 10-year breakeven. The memo's TIPS liquidity adjustment is not applied.
 - **Momentum.** This uses the US market only. The memo also names the Nasdaq-100 and sector indices.
+- **Logs for skewed series.** Credit spreads and the VIX never fall below zero and have long right tails. Over the 10 years to Nov 2026, their skew is 1.35 and 2.20, and about 0.6 on logs. The page's Methodology section also scores both on their logs, with the same rules, as a check. On data to Nov 2026, the raw and log scores gave the same level (Normal, Watch or Alert) in 78% of the past 120 months for credit spreads and 93% for the VIX. On logs, credit spreads were beyond ±1.5 in 28% of those months instead of 13%. The published score stays on raw values. The other six signals take values at or below zero, except the breakeven, which is skewed to the left.
 - **VIX check against the memo.** On daily VIX over the 10 years to Sep 22, 2026, the usual score of 14.28 is −0.60; the memo says −0.66. The memo's formula gives a downside deviation of 3.75 and a score of −1.16; the memo says about 3.20 and −1.63. The memo's figures look rounded or come from a different window. The script follows the memo's formula as written, on monthly averages.
 
 ## Updating the public page
