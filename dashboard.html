@@ -584,7 +584,22 @@ table.scored .s-link:hover{text-decoration:underline}
 .gc-v{margin:0;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
 .gc-d{margin:2px 0 0;font-size:12px}
 .gc-text{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
-@media (max-width:980px){ .hgrid{grid-template-columns:1fr} .gcard{position:static} }
+.gc-sp{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--border)}
+.gc-spv{margin:0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.gc-spv b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gc-spv+.gc-spv{margin-top:4px}
+@media (max-width:980px){ .hgrid{grid-template-columns:minmax(0,1fr)} .gcard{position:static} }
+/* Past Alert spells, under the history chart */
+.spells{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--grid)}
+.sp-list{margin:2px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.sp-list b{color:var(--ink)}
+table.sptab{min-width:0;width:auto;max-width:100%;font-size:13px}
+table.sptab th,table.sptab td{padding:6px 12px 6px 0;white-space:nowrap}
+@media (max-width:480px){ table.sptab th,table.sptab td{padding-right:8px} table.sptab th:last-child,table.sptab td:last-child{padding-right:0} }
+table.sptab th{white-space:normal;vertical-align:bottom}
+.sp-note{margin:6px 0 0;font-size:12.5px;color:var(--ink-2)}
+button:disabled{opacity:.5;cursor:default}
+button:disabled:hover{border-color:var(--border)}
 /* Questions */
 .faq details{border-top:1px solid var(--border)}
 .faq details:last-child{border-bottom:1px solid var(--border)}
@@ -770,7 +785,7 @@ details.more[open] > summary{margin-bottom:12px}
     <h2>FAQ</h2>
     <div class="faq">
       <details><summary>What do Watch and Alert mean?</summary><p>Each signal is scored against its own past 10 years (3 years for the real interest rate). A score beyond &plusmn;1 is a Watch, an early sign. Beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Over the past 10 years, a signal was beyond &plusmn;1 in <span class="faqW">about half</span> of all months and beyond &plusmn;1.5 in <span class="faqA">about a quarter</span>, so a Watch is common and is not an alarm.</p></details>
-      <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.</p></details>
+      <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.<span class="faqSp"></span> The time series section lists each signal's past Alert spells.</p></details>
       <details><summary>Is this investment advice?</summary><p>No. The signals describe valuation and market stress against history. They are one input to First Bank's investment process, not a trade signal.</p></details>
       <details><summary>How often does the page update?</summary><p>Every weekday, automatically, from public data. The current month is marked "month to date" until it ends. The real interest rate and momentum come from monthly data, so they lag one to two months; each reading shows its date.</p></details>
       <details><summary>Why is the VIX scored on its downside moves only?</summary><p>The strategy memo scores the VIX against its downside variation, and the page follows the memo as written. Because the VIX history is skewed, the team is also testing a score on the log of the VIX.</p></details>
@@ -1081,6 +1096,14 @@ function render(){
     Array.prototype.forEach.call(document.querySelectorAll('.faqW'), function(n){ n.textContent = Math.round(100*pool.w/pool.n)+'%'; });
     Array.prototype.forEach.call(document.querySelectorAll('.faqA'), function(n){ n.textContent = Math.round(100*pool.a/pool.n)+'%'; });
   }
+  // Complete past Alert spells, pooled across the real signals, for the FAQ.
+  var allEnded = [];
+  real.forEach(function(s){ (alertSpells(s.e.id) || []).forEach(function(x){ if(spellDone(x)){ x.id = s.e.id; allEnded.push(x); } }); });
+  var pst = spellStats(allEnded);
+  Array.prototype.forEach.call(document.querySelectorAll('.faqSp'), function(n){
+    n.textContent = pst ? ' Long spells are the exception: of '+pst.count+' past Alert spells across the signals, the median lasted '+monthsText(pst.median)+
+      '. The longest: '+SHORT[pst.longest.id]+', '+monthsText(pst.longest.n)+', '+spellSpan(pst.longest)+'.' : '';
+  });
   // Status in the section bar: counts across the eight signals and the newest data date.
   var nc = {alert:0, watch:0, normal:0};
   real.forEach(function(s){ nc[level(s.z)]++; });
@@ -1322,6 +1345,39 @@ function baseRate(id){
   var nw = full.filter(function(p){ return Math.abs(p.v) > WATCH; }).length, na = full.filter(function(p){ return Math.abs(p.v) > ALERT; }).length;
   return {n:full.length, nw:nw, na:na, w:nw/full.length, a:na/full.length};
 }
+// Past Alert spells: runs of months with the score beyond ±1.5 on one side, over the signal's whole history.
+// A missing month or a change of side ends a run. A run that reaches the newest month is still open.
+// A run already under way at the first reading, or next to a missing month, is cut: its full length is unknown.
+// Open and cut runs are listed but left out of the counts. This only describes the past.
+// With fewer than 24 months of scores there is no history to describe, so it returns null (as "How often" does).
+var SPELL_MIN = 24;
+function alertSpells(id){
+  var out = [], cur = null, prev = null, mz = monthlyZ(id);
+  if(mz.length < SPELL_MIN) return null;
+  mz.forEach(function(p){
+    var side = p.v > ALERT ? 'high' : (p.v < -ALERT ? 'low' : '');
+    var next = !!prev && monthIndex(p.month) - monthIndex(prev.month)===1;
+    if(cur && (side!==cur.side || !next)){ if(!next) cur.cut = true; out.push(cur); cur = null; }
+    if(side){
+      if(!cur) cur = {side:side, from:p.month, to:p.month, n:0, peak:p.v, cut:!next};
+      cur.to = p.month; cur.n++;
+      if(Math.abs(p.v) > Math.abs(cur.peak)) cur.peak = p.v;
+    }
+    prev = p;
+  });
+  if(cur){ cur.open = true; out.push(cur); }
+  return out;
+}
+function spellDone(s){ return !s.open && !s.cut; }
+// Count, median length and longest of a list of complete spells (the latest one wins a tie for longest).
+function spellStats(list){
+  var n = list.map(function(s){ return s.n; }).sort(function(a, b){ return a - b; }), k = n.length;
+  if(!k) return null;
+  var longest = list.reduce(function(a, s){ return s.n > a.n || (s.n===a.n && s.to > a.to) ? s : a; });
+  return {count:k, median: k % 2 ? n[(k-1)/2] : (n[k/2-1] + n[k/2]) / 2, longest:longest};
+}
+function spellSpan(s){ return s.from===s.to ? monthName(s.from) : monthName(s.from)+' to '+monthName(s.to); }
+function monthsText(n){ return (n % 1 ? n.toFixed(1) : String(n))+' month'+(n===1 ? '' : 's'); }
 // How far a reading is behind the newest one: months for monthly sources, days for daily ones.
 function lagText(d, newest){
   if(!d || !newest) return '';
@@ -1538,8 +1594,21 @@ function gaugeCard(e){
   if(!s || s.z===undefined || s.status!=='real') return '';
   var mz = monthlyZ(e.id), zn = zone(s.z);
   if(!mz.length) return '';
-  // Months in a row in today's zone, counting back from the newest month.
-  var run = 0; for(var i = mz.length-1; i >= 0 && zone(mz[i].v)===zn; i--) run++;
+  // Months in a row in today's zone, counting back from the newest month. A missing month ends the count.
+  var run = 0;
+  for(var i = mz.length-1; i >= 0 && zone(mz[i].v)===zn && (i===mz.length-1 || monthIndex(mz[i+1].month) - monthIndex(mz[i].month)===1); i--) run++;
+  // On Alert: past Alert spells on the same side, for scale. History only, not a forecast.
+  var spHtml = '', spl = level(s.z)==='alert' ? alertSpells(e.id) : null;
+  if(spl){
+    var side = s.z > 0 ? 'high' : 'low';
+    var past = spellStats(spl.filter(function(x){ return spellDone(x) && x.side===side; }));
+    var now = spl.filter(function(x){ return x.open && x.side===side; })[0];
+    var cutOnly = !past && spl.some(function(x){ return x.cut && !x.open && x.side===side; });
+    spHtml = '<div class="gc-sp"><p class="gc-k">Past Alert ('+side+') spells &middot; since '+mz[0].month.slice(0,4)+'</p>'+
+      (past ? '<p class="gc-spv"><b>'+past.count+'</b> spell'+(past.count===1 ? '' : 's')+'. Median <b>'+esc(monthsText(past.median))+'</b>; longest <b>'+esc(monthsText(past.longest.n))+'</b>, '+esc(spellSpan(past.longest))+'.</p>'
+            : '<p class="gc-spv">'+(cutOnly ? 'No complete past spell to compare.' : 'None before this one.')+'</p>')+
+      (past && now && now.n > past.longest.n ? '<p class="gc-spv">This one, at '+esc(monthsText(now.n))+', is already the longest.</p>' : '')+'</div>';
+  }
   var last = mz[mz.length-1], prev = mz.length > 1 ? mz[mz.length-2] : null;
   var yrAgo = mz.filter(function(p){ return monthIndex(p.month)===monthIndex(last.month)-12; })[0];
   var cmp = function(label, p){
@@ -1555,7 +1624,7 @@ function gaugeCard(e){
     '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z).toLowerCase())+' for '+run+' months in a row' : 'new this month')+'</p>'+
     zoneBar(s.z, true)+
     '<div class="gc-cmps">'+cmp('Month before', prev)+cmp('A year earlier', yrAgo)+'</div>'+
-    '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p></aside>';
+    '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p>'+spHtml+'</aside>';
 }
 // ---------- The eight signals, scored: one row each ----------
 // "Right now": what the reading is, in words, from its level.
@@ -1876,6 +1945,8 @@ function renderHistory(){
     ENGINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===e.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
     '<span class="seg" role="group" aria-label="Measure">'+seg([['z_score','Score'],['level','Level']], histMetric, 'data-m')+'</span>'+
     '<span class="seg" role="group" aria-label="Period">'+seg(RANGES, histRange, 'data-r')+'</span>'+
+    '<button type="button" id="histCsv" title="Every number this page has for this signal, all dates: one row per date and measure, in the input format"'+
+      (rows.some(function(r){ return r.entity===e.id; }) ? '' : ' disabled')+'>Download CSV</button>'+
     '<button type="button" id="histCopy" title="Copy a link to this signal and period">Copy link</button><button type="button" id="histClose">Close</button></div></div>'+
     '<div class="hplot" id="hplot" tabindex="0" role="img" aria-label="'+
     esc(e.name+' '+(isZ?'score':'level')+' over time, '+pts.length+' readings. Use the left and right arrow keys to read each one.')+'"></div>';
@@ -1891,6 +1962,38 @@ function renderHistory(){
       pts.slice().reverse().map(function(p){ return '<tr><td>'+esc(prettyDate(p.date))+'</td><td class="num">'+esc(histFmt(p.v, unit))+'</td><td>'+esc(STATUS_LABEL[p.status]||p.status)+(p.mtd?', month to date (provisional)':'')+'</td></tr>'; }).join('')+
       '</tbody></table></div></details>';
   }
+  // Past Alert spells over the whole history, whatever period the chart shows. Describes the past only.
+  var spl = alertSpells(e.id);
+  if(spl){
+    var mzAll = monthlyZ(e.id), done = spl.filter(spellDone), openSp = spl.filter(function(x){ return x.open; })[0];
+    var cutN = spl.filter(function(x){ return x.cut && !x.open; }).length;
+    var spLine = function(side){
+      var st = spellStats(done.filter(function(x){ return x.side===side; }));
+      var cutSide = spl.some(function(x){ return x.cut && !x.open && x.side===side; });
+      return '<li><b>'+(side==='high' ? 'High' : 'Low')+':</b> '+(st ? st.count+' past spell'+(st.count===1 ? '' : 's')+'. Median '+esc(monthsText(st.median))+
+        '; longest '+esc(monthsText(st.longest.n))+', '+esc(spellSpan(st.longest))+'.' : (cutSide ? 'no complete spell.' : 'none.'))+'</li>';
+    };
+    var nowNote = '';
+    if(openSp){
+      var same = spellStats(done.filter(function(x){ return x.side===openSp.side; }));
+      nowNote = 'The current '+openSp.side+' spell has lasted '+monthsText(openSp.n)+' so far'+
+        (same && openSp.n > same.longest.n ? '; it is already longer than any past '+openSp.side+' spell.' : '.');
+    }
+    var left = [];
+    if(openSp) left.push('the current spell');
+    if(cutN) left.push('spells cut off by the start of the data or a missing month (marked +)');
+    h += '<div class="spells"><p class="eyebrow">Past Alert spells &middot; score beyond ±1.5 &middot; since '+esc(monthName(mzAll[0].month))+'</p>'+
+      '<ul class="sp-list">'+spLine('high')+spLine('low')+'</ul>'+
+      (nowNote ? '<p class="sp-note">'+esc(nowNote)+'</p>' : '')+
+      (spl.length ? '<details class="numbers"><summary>List every spell ('+spl.length+')</summary><div class="tablewrap"><table class="sptab"><thead><tr>'+
+        '<th>Side</th><th>From</th><th>To</th><th class="num">Months</th><th class="num">Most extreme score</th></tr></thead><tbody>'+
+        spl.slice().reverse().map(function(x){
+          return '<tr><td>'+(x.side==='high' ? 'High' : 'Low')+'</td><td>'+esc(monthName(x.from))+'</td><td>'+(x.open ? 'ongoing' : esc(monthName(x.to)))+'</td>'+
+            '<td class="num">'+x.n+(x.open ? ' so far' : (x.cut ? '+' : ''))+'</td><td class="num">'+zfmt(x.peak)+'</td></tr>';
+        }).join('')+'</tbody></table></div></details>' : '')+
+      '<p class="small" style="margin-top:6px">'+(left.length ? 'Not counted: '+esc(left.join(', and '))+', since their full length is unknown. ' : '')+
+        'This describes the past only. It does not say how long a reading will last.</p></div>';
+  }
   box.innerHTML = '<div class="hgrid"><div class="hmain">'+h+'</div>'+gaugeCard(e)+'</div>';
   drawHistory();
   var re = function(sel){ renderHistory(); writeState(); refocus(sel); };
@@ -1900,6 +2003,10 @@ function renderHistory(){
     var b = this, url = location.origin + stateURL(true) + '#chartCard';
     var done = function(ok){ b.textContent = ok ? 'Link copied' : 'Copy failed'; setTimeout(function(){ b.textContent = 'Copy link'; }, 1800); };
     try{ navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); }catch(err){ done(false); }
+  });
+  document.getElementById('histCsv').addEventListener('click', function(){
+    var t = signalCSV(histId);
+    if(t) download(histId+'_history.csv', t);
   });
   // A shared link opens here once this signal's data has arrived.
   if(scrollToHist && histPts.length){
@@ -2555,6 +2662,23 @@ function download(name, text){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text],{type:'text/csv'}));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+// Every row this page holds for one signal, all dates, in the input format: one row per date and measure.
+// The same date and measure sent twice: the later row wins, as on the page.
+var METRIC_ORDER = ['level', 'z_score', 'z_score_standard', 'percentile', 'chg_3m', 'chg_1y'];
+function signalCSV(id){
+  var by = {}, q = function(v){ v = v===undefined || v===null ? '' : String(v); return /[",\r\n]/.test(v) ? '"'+v.replace(/"/g, '""')+'"' : v; };
+  rows.forEach(function(r){ if(r.entity===id && r.date && r.metric) by[r.date+'|'+r.metric] = r; });
+  var list = Object.keys(by).map(function(k){ return by[k]; });
+  if(!list.length) return '';
+  var rank = function(m){ var i = METRIC_ORDER.indexOf(m); return i < 0 ? METRIC_ORDER.length : i; };
+  list.sort(function(a, b){
+    if(a.date!==b.date) return a.date < b.date ? -1 : 1;
+    return rank(a.metric) - rank(b.metric) || (a.metric < b.metric ? -1 : (a.metric > b.metric ? 1 : 0));
+  });
+  return HEADER+'\n'+list.map(function(r){
+    return [r.date, r.entity, r.metric, r.value, r.unit, r.release_id, r.data_status, r.validated].map(q).join(',');
+  }).join('\n')+'\n';
 }
 // Terminal view toggle. The choice is remembered in this browser only; the page works without it.
 function setLook(on){
