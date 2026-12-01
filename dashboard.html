@@ -1064,7 +1064,7 @@ function render(){
   // Status in the section bar: counts across the eight signals and the newest data date.
   var nc = {alert:0, watch:0, normal:0};
   real.forEach(function(s){ nc[level(s.z)]++; });
-  document.getElementById('navStat').textContent = real.length ? nc.alert+' Alert · '+nc.watch+' Watch · '+nc.normal+' Normal · '+dayMonth(newest) : '';
+  document.getElementById('navStat').textContent = real.length ? nc.alert+' Alert · '+nc.watch+' Watch · '+nc.normal+' Normal · '+(newest.length===7 ? monthName(newest) : dayMonth(newest)) : '';
 
   // Horizon cards: long-term and short-term, each signal with its level, its date and any lag.
   var vol = byId.volatility, cr = byId.credit;
