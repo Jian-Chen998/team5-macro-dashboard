@@ -520,6 +520,10 @@ details.fold.sub > summary h2{grid-column:1;grid-row:1}
 details.fold.sub > summary .fold-sub{grid-column:1;grid-row:2;margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink-2)}
 details.fold.sub > summary .fold-sub b{font-weight:650;color:var(--ink)}
 details.fold.sub > summary .fold-hint{grid-column:2;grid-row:1 / span 2}
+/* Link to Team 3's own site, under its folded panel */
+.card > .xlink{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2);overflow-wrap:anywhere}
+.card > .xlink a{font-weight:600}
+.xlink .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Tools for the teams, folded under the page tools */
 details.teamtools{margin:-6px 0 16px}
 details.teamtools > summary{display:inline-block;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--link)}
@@ -655,7 +659,7 @@ details.more[open] > summary{margin-bottom:12px}
         <p class="eyebrow">It cannot</p>
         <ul>
           <li>Say when prices will move, or how long an unusual reading will last.</li>
-          <li>Show real fund and allocation results. Those come from restricted data (CRSP through WRDS) and stay internal; the panels below are samples.</li>
+          <li>Show real fund and allocation results. Those come from restricted data (CRSP through WRDS), so the panels below show samples. Team 2's results stay internal; Team 3 publishes its fund results on its own site, linked below.</li>
         </ul>
       </div>
     </div>
@@ -691,6 +695,8 @@ details.more[open] > summary{margin-bottom:12px}
     <summary><h2>Fund report cards</h2><span class="fold-sub">How each fund has performed, and what drives its returns. Prepared by Team 3. <b id="fundStatus"></b></span><span class="fold-hint" aria-hidden="true"></span></summary>
     <div id="fundPanel"></div>
     </details>
+    <!-- Team 3 publishes its real results on its own site; we link to it rather than copy its numbers. -->
+    <p class="xlink">Team 3's own site has its real results and full analysis: <a href="https://team3-dashboard-site.vercel.app/" target="_blank" rel="noopener">team3-dashboard-site.vercel.app</a><span aria-hidden="true"> &#8599;</span><span class="sr"> (opens in a new tab)</span></p>
   </section>
 
   <div class="toolbar noprint">
@@ -2138,11 +2144,12 @@ function metaLine(all){
   all.forEach(function(r){ if(r.release_id) rel[r.release_id]=1; });
   return 'Release: '+(Object.keys(rel).map(esc).join(', ')||'not stated');
 }
-function notRealWarning(all){
+// elsewhere: the real results are public somewhere else (Team 3's site, linked under its panel), so do not say "kept internal".
+function notRealWarning(all, elsewhere){
   var bad = all.filter(function(r){ return r.data_status!=='real' && r.data_status!=='hypothetical'; });
   if(!bad.length) return '';
   var sample = bad.every(function(r){ return r.data_status==='synthetic'; });
-  return '<div class="warn"><b>Not a client result.</b> '+(sample ? 'Illustrative sample data only; the real results are kept internal.'
+  return '<div class="warn"><b>Not a client result.</b> '+(sample ? 'Illustrative sample data only'+(elsewhere ? '.' : '; the real results are kept internal.')
     : 'This section includes test or placeholder data.')+'</div>';
 }
 // Real results that Team 4 has not checked yet carry a visible "pending validation" label.
@@ -2339,7 +2346,7 @@ function renderFunds(){
   var sel = function(id, label, list, cur){
     return '<label>'+label+' <select id="'+id+'">'+list.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></label>';
   };
-  var h = notRealWarning(all) + reviewNotice(all) +
+  var h = notRealWarning(all, true) + reviewNotice(all) +
     '<p class="howto">Market sensitivity of 1.0 means the fund moves with the market; above 1.0, it moves more. A positive tilt means the fund leans toward small, value or momentum stocks. Alpha is the return left after these effects.</p>'+
     '<div class="toolbar noprint" style="margin-bottom:6px;align-items:center">'+
     sel('fundWindow', 'Period:', windows.map(function(x){ return [x, WINDOW_LABEL[x]||x]; }), w)+
