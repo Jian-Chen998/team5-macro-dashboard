@@ -666,7 +666,7 @@ details.more[open] > summary{margin-bottom:12px}
     <ul class="notes">
       <li><b>Public data only.</b> FRED, Robert Shiller's CAPE data and the Kenneth French Data Library. Paid sources would add longer or richer series: FRED keeps only 3 years of ICE BofA corporate bond spreads, so we use Moody's Baa spread, which starts in 1986.</li>
       <li><b>Fixed rules.</b> The two levels, the scoring windows and the formulas are set in advance and do not change with the results. Every change is recorded in the public code history, and each reading shows its date and data version.</li>
-      <li><b>Not yet validated.</b> Team 4 has not checked these numbers yet; until it does, each is marked "Pending review".</li>
+      <li><b>Not yet validated.</b> Team 4 has reviewed the code and asked for changes; until it accepts them, each number is marked "Pending review".</li>
     </ul>
   </section>
 
@@ -752,7 +752,7 @@ details.more[open] > summary{margin-bottom:12px}
     <ul class="notes">
       <li><b>Long-term vs short-term.</b> Long-term signals show what markets pay investors to hold risk over years. Short-term signals can change quickly and do not predict near-term direction on their own.</li>
       <li><b>Changes.</b> 3-month and 1-year columns show how much the reading moved, in percentage points (pp) for rates and spreads.</li>
-      <li><b>Review.</b> "Pending review" means Team 4 has not yet checked the number. Numbers may be updated after review.</li>
+      <li><b>Review.</b> "Pending review" means Team 4 has not yet accepted the number. Numbers may be updated after review.</li>
       <li><b>VIX.</b> As in the strategy memo of Sep 22, 2026, the VIX is scored against its downside variation only. The memo's own example (14.28, score &minus;1.63; usual score &minus;0.66) is built in and is replaced when newer VIX data is loaded.</li>
       <li><b>Data.</b> Signals are monthly averages from public sources (FRED, Shiller CAPE, French Data Library). Each is scored against its own past 10 years (3 years for the real rate). Data that was never published stays blank; for example, there was no October 2025 CPI.</li>
       <li><b>Month to date.</b> The page updates every weekday. For the six signals built from daily data, the newest reading averages this month's trading days so far (at least 5) and is scored like a full month. It is provisional, marked "Month to date", and drawn hollow in the history chart until the month ends. The real rate and momentum come from monthly data, so they show the last full month.</li>
