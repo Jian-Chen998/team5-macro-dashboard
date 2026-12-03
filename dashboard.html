@@ -427,6 +427,9 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .hero h1 .qm{color:var(--qm)}
 .hero .lead{margin:0 0 16px;font-size:17px;line-height:1.6;color:var(--ink-2)}
 .hero .lead b{color:var(--ink);font-weight:700}
+.hero .lead .tk{display:block}
+.hero .lead .tk + .tk{margin-top:6px}
+.hero .lead .tk-when{display:block;margin:0 0 8px;font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .jump{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 18px;font-size:15px}
 .jump a,.kc-link a{color:var(--link);font-weight:650;text-decoration:none}
 .jump a:hover,.kc-link a:hover{text-decoration:underline}
@@ -483,10 +486,6 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .dk-tag.t-whigh{box-shadow:inset 0 0 0 1px var(--high);color:var(--high-ink)}
 .dk-arrow{font-size:18px;color:var(--muted)}
 .dk-cell:hover .dk-arrow{color:var(--kicker)}
-.dk-interp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 28px;padding:18px 24px 20px;border-top:1px solid var(--border)}
-.dk-ilabel{margin:0 0 6px;font:600 12px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
-.dk-main{margin:0;font-size:17px;line-height:1.55;color:var(--ink-2)}
-.dk-side{margin:0;padding-left:28px;border-left:1px solid var(--border);font-size:15px;line-height:1.6;color:var(--muted)}
 /* Latest changes: one card per signal that moved most, with its own small chart */
 .letters{margin:0 0 40px}
 .lt-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
@@ -600,13 +599,12 @@ table.scored .s-link:hover{text-decoration:underline}
 @media (max-width:980px){ .hgrid{grid-template-columns:minmax(0,1fr)} .gcard{position:static} }
 /* Past Alert spells, under the history chart */
 .spells{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--grid)}
-.sp-list{margin:2px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
-.sp-list b{color:var(--ink)}
 table.sptab{min-width:0;width:auto;max-width:100%;font-size:13px}
 table.sptab th,table.sptab td{padding:6px 12px 6px 0;white-space:nowrap}
 @media (max-width:480px){ table.sptab th,table.sptab td{padding-right:8px} table.sptab th:last-child,table.sptab td:last-child{padding-right:0} }
 table.sptab th{white-space:normal;vertical-align:bottom}
-.sp-note{margin:6px 0 0;font-size:12.5px;color:var(--ink-2)}
+.sp-note{margin:4px 0 8px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+table.spsum td{white-space:normal}
 button:disabled{opacity:.5;cursor:default}
 button:disabled:hover{border-color:var(--border)}
 /* Questions */
@@ -658,12 +656,11 @@ details.more[open] > summary{margin-bottom:12px}
   .hero{grid-template-columns:1fr;gap:28px}
   .dk-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dk-cell:nth-child(3){border-left:0} .dk-cell:nth-child(n+3){border-top:1px solid var(--border)}
-  .dk-interp{grid-template-columns:1fr} .dk-side{padding:12px 0 0;border-left:0;border-top:1px solid var(--border)}
 }
 @media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px}
   .lt-card{grid-template-columns:1fr;padding:18px} }
 @media (max-width:520px){ .dk-cells{grid-template-columns:1fr} .dk-cell{border-left:0} .dk-cell + .dk-cell{border-top:1px solid var(--border)}
-  .dk-top,.dk-rowhead,.dk-cell,.dk-interp{padding-left:16px;padding-right:16px} }
+  .dk-top,.dk-rowhead,.dk-cell{padding-left:16px;padding-right:16px} }
 @media print{ .ticker{display:none} .keycard,.deskbox,.lt-card{break-inside:avoid} }
 </style>
 </head>
@@ -720,24 +717,22 @@ details.more[open] > summary{margin-bottom:12px}
     <div class="deskbox frame">
       <div class="dk-top">
         <h2 class="dk-title" id="deskTitle">Snapshot &mdash; today's z-score for each signal, by horizon</h2>
-        <p class="dk-note">colors describe today's condition, not expected returns</p>
+        <p class="dk-note">Watch beyond &plusmn;1 &middot; Alert beyond &plusmn;1.5 &middot; colors describe condition, not expected returns</p>
       </div>
       <div id="tiles"></div>
-      <div class="dk-interp">
-        <div>
-          <p class="dk-ilabel">Today's reading</p>
-          <p class="dk-main" id="deskInterp"></p>
-        </div>
-        <p class="dk-side">Read the group closest to your holding period. Long-term signals speak to what stocks and bonds pay over years; short-term signals to stress that can change within weeks. When the two groups point different ways, that is part of the message, not a mistake.</p>
-      </div>
     </div>
   </section>
 
   <section class="card" id="chartCard">
     <h2>Time series: one signal's z-score over time</h2>
-    <p class="lede">Each signal is scored against its own history. 0 is normal. Beyond &plusmn;1 is a <b>Watch</b>, an early sign; beyond &plusmn;1.5 is an <b>Alert</b>, the strategy memo's zones. Both levels are fixed in advance. Pick a signal in the menu below, or click it in the snapshot, to see how it has moved.</p>
-    <p class="levelnote" id="levelNote"></p>
+    <p class="lede">0 is normal; beyond &plusmn;1 is a <b>Watch</b>, beyond &plusmn;1.5 an <b>Alert</b>. Pick any signal in the menu.</p>
     <div class="history" id="history"></div>
+    <details class="more" id="readMore">
+      <summary>How to read this chart</summary>
+      <p class="small">Each signal is scored against its own past 10 years (3 years for the real interest rate). Beyond &plusmn;1 is a Watch, an early sign; beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Both levels are fixed in advance. On the chart, light shading marks Watch and darker shading Alert.</p>
+      <p class="small" id="levelNote"></p>
+      <p class="small">Past Alert spells are runs of months with the score beyond &plusmn;1.5. A spell that is still going, or that is cut off by the start of the data or a missing month (marked +), is listed but not counted, since its full length is unknown. Spells describe the past only; they do not say how long a reading will last.</p>
+    </details>
     <details class="more" id="scaleMore">
       <summary>All eight signals on one scale</summary>
       <div class="legend" aria-label="Legend">
@@ -1106,24 +1101,28 @@ function render(){
     (checked===real.length ? '✓ All numbers checked by Team 4' :
      (real.length-checked===1 ? '1 number' : (real.length-checked)+' numbers')+' pending Team 4 review');
 
-  // The answer under the question: one bold sentence across both horizons, then what is on Watch.
+  // The answer under the question: the date, then one line per horizon, read from the data.
+  // The Watch and Alert levels are explained next to the scores, in the snapshot header.
   var byId = {}; st.forEach(function(s){ byId[s.e.id] = s; });
   var newest = dates.length ? dates[dates.length-1] : '';
   var phrase = function(s){ var m = firstSentence(meaning(s.e, s.z)).replace(/\.$/, ''); return m.charAt(0).toLowerCase()+m.slice(1); };
-  var part = function(g, word){
+  var hzText = function(g){
     var mine = real.filter(function(s){ return s.e.group===g; });
-    if(!mine.length) return word+' signals have no data yet';
-    var al = mine.filter(function(s){ return level(s.z)==='alert'; });
-    return al.length ? word+' signals say '+al.map(phrase).join(', and ') : word+' signals show no Alert';
+    if(!mine.length) return 'no data yet.';
+    var al = mine.filter(function(s){ return level(s.z)==='alert'; }), wa = mine.filter(function(s){ return level(s.z)==='watch'; });
+    var low1 = function(t){ return t.charAt(0).toLowerCase()+t.slice(1); }, up1 = function(t){ return t.charAt(0).toUpperCase()+t.slice(1); };
+    var nm = function(list){ return list.map(function(s){ return low1(SHORT[s.e.id]); }).join(list.length > 2 ? ', ' : ' and ')+(list.length > 1 ? ' are' : ' is')+' on Watch.'; };
+    if(al.length) return al.map(phrase).join(', and ')+'.'+(wa.length ? ' '+up1(nm(wa)) : '');
+    if(wa.length) return 'no Alert; '+nm(wa);
+    return 'all signals are in their normal range.';
   };
-  var onWatch = real.filter(function(s){ return level(s.z)==='watch'; });
   document.getElementById('takeaway').innerHTML = !real.length ? 'No signal has data yet.' :
-    '<b>As of '+esc(prettyDate(newest))+', '+esc(part('long', 'long-term'))+'; '+esc(part('short', 'short-term'))+'.</b> '+
-    (onWatch.length ? 'On Watch: '+onWatch.map(function(s){ return esc(SHORT[s.e.id])+' '+zfmt(s.z); }).join(', ')+'. ' : '')+
-    'Each signal is scored against its own past: a Watch beyond ±1, an Alert beyond ±1.5.';
+    '<span class="tk-when">As of '+esc(prettyDate(newest))+'</span>'+
+    '<span class="tk"><b>Long-term:</b> '+esc(hzText('long'))+'</span>'+
+    '<span class="tk"><b>Short-term:</b> '+esc(hzText('short'))+'</span>';
   var rel = real.map(function(s){ return s.release; }).filter(Boolean).sort();
-  var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far; the others are waiting for data.' : 'Based on all '+ENGINES.length+' signals.';
-  if(rel.length) cov += ' Data version '+rel[rel.length-1]+'; each reading shows its own date.';
+  var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far; the others are waiting for data.' : '';
+  if(rel.length) cov += (cov ? ' ' : '')+'Data version '+rel[rel.length-1]+'.';
   if(notReal.length) cov += ' '+notReal.length+' '+(notReal.length===1?'row uses':'rows use')+' test or placeholder data and '+(notReal.length===1?'is':'are')+' left out.';
   document.getElementById('coverage').textContent = cov;
 
@@ -1174,28 +1173,16 @@ function render(){
     return '<div class="dk-row"><p class="dk-rowhead"><span>'+HZN[g][0]+' &middot; '+HZN[g][1]+'</span><span>'+
       cnt.alert+' Alert &middot; '+cnt.watch+' Watch &middot; '+cnt.normal+' Normal</span></p><div class="dk-cells">'+cells+'</div></div>';
   }).join('');
-  // Today's reading: one short line per horizon, read from the data.
-  var hzText = function(g, word){
-    var mine = real.filter(function(s){ return s.e.group===g; });
-    if(!mine.length) return word+': no data yet.';
-    var al = mine.filter(function(s){ return level(s.z)==='alert'; }), wa = mine.filter(function(s){ return level(s.z)==='watch'; });
-    var low1 = function(t){ return t.charAt(0).toLowerCase()+t.slice(1); }, up1 = function(t){ return t.charAt(0).toUpperCase()+t.slice(1); };
-    var nm = function(list){ return list.map(function(s){ return low1(SHORT[s.e.id]); }).join(list.length > 2 ? ', ' : ' and ')+(list.length > 1 ? ' are' : ' is')+' on Watch.'; };
-    if(al.length) return word+': '+al.map(phrase).join(', and ')+'.'+(wa.length ? ' '+up1(nm(wa)) : '');
-    if(wa.length) return word+': no Alert; '+nm(wa);
-    return word+': all signals are in their normal range.';
-  };
-  document.getElementById('deskInterp').textContent = !real.length ? 'Waiting for data.' :
-    hzText('long', 'Long-term')+' '+hzText('short', 'Short-term')+(jointReady ? ' The memo\'s combined warning is '+(jointOn ? 'on' : 'off')+'.' : '');
-
-  // Key chart text: the two long-term signals it draws, read from the data.
+  // Key chart text: two sentences. The two signals in words (the chart labels carry the scores), then, when the
+  // equity risk premium is on Alert, how common that has been over the past 10 years (a counterexample).
   var tp = byId.term_premium, ep = byId.erp, erpK = monthlyZ('erp').filter(function(p){ return p.full; }).slice(-120);
+  var INWORDS = {comp:'unusually low', wlow:'below its usual range', mid:'in its normal range', whigh:'above its usual range', exh:'unusually high'};
+  var epSide = ep.z!==undefined && level(ep.z)==='alert' ? (ep.z < 0 ? 'low' : 'high') : '';
   document.getElementById('keyDate').textContent = newest ? 'As of '+prettyDate(newest) : '';
   document.getElementById('keyText').textContent = (tp.z!==undefined && ep.z!==undefined && tp.status==='real' && ep.status==='real')
-    ? 'Bond term premium '+zfmt(tp.z)+', '+zoneLabel(tp.z)+'. Equity risk premium '+zfmt(ep.z)+', '+zoneLabel(ep.z)+'. '+
-      (erpK.length >= 24 ? 'Over the past '+erpK.length+' months, the equity risk premium was on Alert (low) in '+
-        Math.round(100*erpK.filter(function(p){ return p.v < -ALERT; }).length/erpK.length)+'% of them. ' : '')+
-      'Shaded: Watch beyond ±1, Alert beyond ±1.5.'
+    ? 'The bond term premium is '+INWORDS[zone(tp.z)]+', and the equity risk premium is '+INWORDS[zone(ep.z)]+'.'+
+      (epSide && erpK.length >= 24 ? ' Over the past '+(erpK.length===120 ? '10 years' : erpK.length+' months')+', the equity risk premium was on Alert ('+epSide+') in '+
+        Math.round(100*erpK.filter(function(p){ return epSide==='low' ? p.v < -ALERT : p.v > ALERT; }).length/erpK.length)+'% of months.' : '')
     : 'Waiting for data on these two signals.';
   drawKey();
 
@@ -1645,18 +1632,7 @@ function gaugeCard(e){
   // Months in a row in today's zone, counting back from the newest month. A missing month ends the count.
   var run = 0;
   for(var i = mz.length-1; i >= 0 && zone(mz[i].v)===zn && (i===mz.length-1 || monthIndex(mz[i+1].month) - monthIndex(mz[i].month)===1); i--) run++;
-  // On Alert: past Alert spells on the same side, for scale. History only, not a forecast.
-  var spHtml = '', spl = level(s.z)==='alert' ? alertSpells(e.id) : null;
-  if(spl){
-    var side = s.z > 0 ? 'high' : 'low';
-    var past = spellStats(spl.filter(function(x){ return spellDone(x) && x.side===side; }));
-    var now = spl.filter(function(x){ return x.open && x.side===side; })[0];
-    var cutOnly = !past && spl.some(function(x){ return x.cut && !x.open && x.side===side; });
-    spHtml = '<div class="gc-sp"><p class="gc-k">Past Alert ('+side+') spells &middot; since '+mz[0].month.slice(0,4)+'</p>'+
-      (past ? '<p class="gc-spv"><b>'+past.count+'</b> spell'+(past.count===1 ? '' : 's')+'. Median <b>'+esc(monthsText(past.median))+'</b>; longest <b>'+esc(monthsText(past.longest.n))+'</b>, '+esc(spellSpan(past.longest))+'.</p>'
-            : '<p class="gc-spv">'+(cutOnly ? 'No complete past spell to compare.' : 'None before this one.')+'</p>')+
-      (past && now && now.n > past.longest.n ? '<p class="gc-spv">This one, at '+esc(monthsText(now.n))+', is already the longest.</p>' : '')+'</div>';
-  }
+  // Past Alert spells are shown once, in the table under the chart, not repeated here.
   var last = mz[mz.length-1], prev = mz.length > 1 ? mz[mz.length-2] : null;
   var yrAgo = mz.filter(function(p){ return monthIndex(p.month)===monthIndex(last.month)-12; })[0];
   var cmp = function(label, p){
@@ -1672,7 +1648,7 @@ function gaugeCard(e){
     '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z).toLowerCase())+' for '+run+' months in a row' : 'new this month')+'</p>'+
     zoneBar(s.z, true)+
     '<div class="gc-cmps">'+cmp('Month before', prev)+cmp('A year earlier', yrAgo)+'</div>'+
-    '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p>'+spHtml+'</aside>';
+    '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p></aside>';
 }
 // ---------- The eight signals, scored: one row each ----------
 // "Right now": what the reading is, in words, from its level.
@@ -2121,49 +2097,45 @@ function renderHistory(){
     '<button type="button" id="histCopy" title="Copy a link to this signal and period">Copy link</button><button type="button" id="histClose">Close</button></div></div>'+
     '<div class="hplot" id="hplot" tabindex="0" role="img" aria-label="'+
     esc(e.name+' '+(isZ?'score':'level')+' over time, '+pts.length+' readings. Use the left and right arrow keys to read each one.')+'"></div>';
-  var note;
+  // A note under the chart only when data is missing or not real. The shading is explained under
+  // "How to read this chart"; the count and dates of the readings sit on "Show the numbers".
+  var note = '';
   if(!every.length) note = isZ || !series(e.id,'z_score').length ? 'No history yet: the owner has not sent data for this signal.' : 'No level readings have been sent for this signal.';
   else if(every.length===1) note = 'One reading so far ('+prettyDate(every[0].date)+'). The line appears once more dates are sent.';
-  else note = pts.length+' readings from '+prettyDate(pts[0].date)+' to '+prettyDate(pts[pts.length-1].date)+'.'+(pts.length<every.length ? ' '+every.length+' in total.' : '');
-  if(every.some(function(p){ return p.status!=='real'; })) note += ' Includes test or placeholder data, not real history.';
-  if(isZ && every.length) note += ' Light shading: Watch (beyond ±1). Darker shading: Alert (beyond ±1.5).';
-  h += '<p class="small" style="margin:6px 0 0">'+esc(note)+'</p>';
+  if(every.some(function(p){ return p.status!=='real'; })) note += (note ? ' ' : '')+'Includes test or placeholder data, not real history.';
+  if(note) h += '<p class="small" style="margin:6px 0 0">'+esc(note)+'</p>';
   if(pts.length){
-    h += '<details class="numbers"><summary>Show the numbers</summary><div class="tablewrap"><table style="min-width:0;max-width:440px"><thead><tr><th>Date</th><th class="num">'+(isZ?'Score':'Level')+'</th><th>Data</th></tr></thead><tbody>'+
+    h += '<details class="numbers"><summary>Show the numbers ('+pts.length+(pts.length > 1 ? ', '+esc(prettyDate(pts[0].date))+' to '+esc(prettyDate(pts[pts.length-1].date)) : '')+')</summary><div class="tablewrap"><table style="min-width:0;max-width:440px"><thead><tr><th>Date</th><th class="num">'+(isZ?'Score':'Level')+'</th><th>Data</th></tr></thead><tbody>'+
       pts.slice().reverse().map(function(p){ return '<tr><td>'+esc(prettyDate(p.date))+'</td><td class="num">'+esc(histFmt(p.v, unit))+'</td><td>'+esc(STATUS_LABEL[p.status]||p.status)+(p.mtd?', month to date (provisional)':'')+'</td></tr>'; }).join('')+
       '</tbody></table></div></details>';
   }
-  // Past Alert spells over the whole history, whatever period the chart shows. Describes the past only.
+  // Past Alert spells over the whole history, whatever period the chart shows: today's spell, then one row per
+  // side. Describes the past only; the counting rules are under "How to read this chart".
   var spl = alertSpells(e.id);
   if(spl){
     var mzAll = monthlyZ(e.id), done = spl.filter(spellDone), openSp = spl.filter(function(x){ return x.open; })[0];
-    var cutN = spl.filter(function(x){ return x.cut && !x.open; }).length;
-    var spLine = function(side){
+    var spRow = function(side){
       var st = spellStats(done.filter(function(x){ return x.side===side; }));
-      var cutSide = spl.some(function(x){ return x.cut && !x.open && x.side===side; });
-      return '<li><b>'+(side==='high' ? 'High' : 'Low')+':</b> '+(st ? st.count+' past spell'+(st.count===1 ? '' : 's')+'. Median '+esc(monthsText(st.median))+
-        '; longest '+esc(monthsText(st.longest.n))+', '+esc(spellSpan(st.longest))+'.' : (cutSide ? 'no complete spell.' : 'none.'))+'</li>';
+      return '<tr><td>'+(side==='high' ? 'High' : 'Low')+'</td><td class="num">'+(st ? st.count : 0)+'</td>'+
+        '<td class="num">'+(st ? esc(monthsText(st.median)) : '&mdash;')+'</td>'+
+        '<td>'+(st ? esc(monthsText(st.longest.n))+' ('+esc(spellSpan(st.longest))+')' : '&mdash;')+'</td></tr>';
     };
     var nowNote = '';
     if(openSp){
       var same = spellStats(done.filter(function(x){ return x.side===openSp.side; }));
-      nowNote = 'The current '+openSp.side+' spell has lasted '+monthsText(openSp.n)+' so far'+
-        (same && openSp.n > same.longest.n ? '; it is already longer than any past '+openSp.side+' spell.' : '.');
+      nowNote = 'Now: on Alert ('+openSp.side+') for '+monthsText(openSp.n)+
+        (same && openSp.n > same.longest.n ? ', longer than any past '+openSp.side+' spell.' : ' so far.');
     }
-    var left = [];
-    if(openSp) left.push('the current spell');
-    if(cutN) left.push('spells cut off by the start of the data or a missing month (marked +)');
     h += '<div class="spells"><p class="eyebrow">Past Alert spells &middot; score beyond ±1.5 &middot; since '+esc(monthName(mzAll[0].month))+'</p>'+
-      '<ul class="sp-list">'+spLine('high')+spLine('low')+'</ul>'+
       (nowNote ? '<p class="sp-note">'+esc(nowNote)+'</p>' : '')+
+      '<div class="tablewrap"><table class="sptab spsum"><thead><tr><th>Alert direction</th><th class="num">Past spells</th><th class="num">Median length</th><th>Longest spell</th></tr></thead>'+
+      '<tbody>'+spRow('high')+spRow('low')+'</tbody></table></div>'+
       (spl.length ? '<details class="numbers"><summary>List every spell ('+spl.length+')</summary><div class="tablewrap"><table class="sptab"><thead><tr>'+
         '<th>Side</th><th>From</th><th>To</th><th class="num">Months</th><th class="num">Most extreme score</th></tr></thead><tbody>'+
         spl.slice().reverse().map(function(x){
           return '<tr><td>'+(x.side==='high' ? 'High' : 'Low')+'</td><td>'+esc(monthName(x.from))+'</td><td>'+(x.open ? 'ongoing' : esc(monthName(x.to)))+'</td>'+
             '<td class="num">'+x.n+(x.open ? ' so far' : (x.cut ? '+' : ''))+'</td><td class="num">'+zfmt(x.peak)+'</td></tr>';
-        }).join('')+'</tbody></table></div></details>' : '')+
-      '<p class="small" style="margin-top:6px">'+(left.length ? 'Not counted: '+esc(left.join(', and '))+', since their full length is unknown. ' : '')+
-        'This describes the past only. It does not say how long a reading will last.</p></div>';
+        }).join('')+'</tbody></table></div></details>' : '')+'</div>';
   }
   box.innerHTML = '<div class="hgrid"><div class="hmain">'+h+'</div>'+gaugeCard(e)+'</div>';
   drawHistory();
