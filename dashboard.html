@@ -433,7 +433,15 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .jump{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 18px;font-size:15px}
 .jump a,.kc-link a{color:var(--link);font-weight:650;text-decoration:none}
 .jump a:hover,.kc-link a:hover{text-decoration:underline}
-.byline{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+/* Credits and data stamp under the answer: a label column and a value column, like a memo header */
+.meta{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:7px 20px;margin:0;padding-top:14px;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--ink-2)}
+.meta dt{margin:0;font:600 10.5px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.meta dd{margin:0}
+.meta dd.by{text-wrap:balance}
+.meta .names{color:var(--ink)}
+.meta .nm,.meta .nw{white-space:nowrap}
+.meta .role{color:var(--muted)}
+@media (max-width:560px){ .meta{grid-template-columns:minmax(0,1fr);gap:2px} .meta dd + dt{margin-top:10px} }
 .keycard{background:var(--surface);border:1px solid var(--ink);border-radius:2px;padding:18px 20px 16px}
 .kc-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px;font:500 11.5px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
 .kc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 4px;font-size:12px;color:var(--ink-2)}
@@ -698,7 +706,11 @@ details.more[open] > summary{margin-bottom:12px}
       <h1 id="heroQ">Is investment risk adequately compensated<span class="qm">?</span></h1>
       <p class="lead" id="takeaway"></p>
       <p class="jump noprint"><a href="#desk">Snapshot &darr;</a><a href="#scored">Z-score table &darr;</a><a href="#faqCard">FAQ &darr;</a><a href="#limitsCard">Caveats &darr;</a></p>
-      <p class="byline"><span id="sub"></span>. <span id="coverage"></span></p>
+      <dl class="meta">
+        <dt>Prepared for</dt><dd>First Bank portfolio managers</dd>
+        <dt>Prepared by</dt><dd class="by">Team 5: <span class="names"><span class="nm">Jian Chen <span class="role">(lead)</span></span>, <span class="nm">Damira Amanbekova</span>, <span class="nm">Qiushi Song</span>, <span class="nm">Jingxin Wang</span>, <span class="nm">Ruimin Yin</span> and <span class="nm">Haosen Zhang</span></span></dd>
+        <dt>Data</dt><dd><span id="sub"></span>. <span id="coverage"></span></dd>
+      </dl>
     </div>
     <aside class="keycard frame" aria-labelledby="keyTitle">
       <p class="kc-head"><span>Key chart</span><span id="keyDate"></span></p>
@@ -897,6 +909,8 @@ details.more[open] > summary{margin-bottom:12px}
 // ---------- Configuration ----------
 // what: one line on what the signal measures. low/high: what an unusual reading means,
 // taken from the strategy memo where it says so. Stock market signals come first in each group (Ron, 20 Nov 2026).
+// owner: the Team 5 part (A to F, as in the midterm plan); OWNERS gives the person.
+var OWNERS = {A:'Jian Chen', B:'Ruimin Yin', C:'Qiushi Song', D:'Haosen Zhang', E:'Damira Amanbekova', F:'Jingxin Wang'};
 var ENGINES = [
   {id:'erp', group:'long', name:'Equity risk premium', owner:'C', unit:'decimal',
    source:'Shiller CAPE earnings yield minus FRED DGS10',
@@ -1092,10 +1106,10 @@ function render(){
   var dates = real.map(function(s){return s.date;}).filter(Boolean).sort();
   var anyMtd = real.some(function(s){ return s.mtd!==undefined; });
   document.getElementById('sub').textContent =
-    (dates.length ? 'Data as of '+prettyDate(dates[dates.length-1])+(anyMtd ? ' (month to date)' : '')+
+    (dates.length ? 'As of '+prettyDate(dates[dates.length-1])+(anyMtd ? ' (month to date)' : '')+
       // Signals can end in different months (monthly sources lag); each row shows its own date.
       (dates[0].slice(0,7)!==dates[dates.length-1].slice(0,7) ? '; dates vary by signal' : '')
-      : 'No market data loaded yet') + ' · Prepared by Team 5 for First Bank portfolio managers';
+      : 'No market data loaded yet');
   var checked = real.filter(function(s){ return s.validated; }).length;
   document.getElementById('reviewChip').textContent = !real.length ? 'No numbers to review yet' :
     (checked===real.length ? '✓ All numbers checked by Team 4' :
@@ -1122,9 +1136,10 @@ function render(){
     '<span class="tk"><b>Short-term:</b> '+esc(hzText('short'))+'</span>';
   var rel = real.map(function(s){ return s.release; }).filter(Boolean).sort();
   var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far; the others are waiting for data.' : '';
-  if(rel.length) cov += (cov ? ' ' : '')+'Data version '+rel[rel.length-1]+'.';
+  // The version stays on one line, so a narrow screen never splits it.
+  if(rel.length) cov += (cov ? ' ' : '')+'<span class="nw">Version '+esc(rel[rel.length-1])+'.</span>';
   if(notReal.length) cov += ' '+notReal.length+' '+(notReal.length===1?'row uses':'rows use')+' test or placeholder data and '+(notReal.length===1?'is':'are')+' left out.';
-  document.getElementById('coverage').textContent = cov;
+  document.getElementById('coverage').innerHTML = cov;
 
   // How often a signal is beyond each level: past 120 complete months, real signals pooled.
   var pool = {n:0, w:0, a:0};
@@ -1458,7 +1473,7 @@ function renderTable(st){
             ? '<span class="small review'+(s.validated?' ok':'')+'">'+(s.validated?'Checked by Team 4':'Pending review')+'</span>'
             : '<span class="small"><span class="flag">TEST</span> '+STATUS_LABEL[s.status||'unknown']+' data, not a real reading</span>'));
       html += '<tr><td class="eng">'+s.e.name+'<span class="small">'+s.e.what+'</span>'+
-        '<span class="small detail">Owner '+s.e.owner+' · '+s.e.source+(s.release?' · Release '+esc(s.release):'')+(s.date?' · Data date '+esc(s.date):'')+'</span>'+
+        '<span class="small detail">Owner '+esc(OWNERS[s.e.owner] || s.e.owner)+' · '+s.e.source+(s.release?' · Release '+esc(s.release):'')+(s.date?' · Data date '+esc(s.date):'')+'</span>'+
         (s.zs!==undefined ? '<span class="small detail">Usual (non-downside) score: '+zfmt(s.zs)+'</span>' : '')+'</td>'+
         '<td class="num">'+fmtLevel(s.lv, s.unit)+
           (s.mtd!==undefined ? '<span class="small mtd" title="Average of '+s.mtd+' trading days this month, through '+esc(prettyDate(s.date))+'. Final at month end.">MTD to '+esc(dayMonth(s.date))+'</span>'
