@@ -93,23 +93,15 @@
 :root[data-look="terminal"] h1{font-size:18px}
 :root[data-look="terminal"] .card,:root[data-look="terminal"] .tile{border-radius:6px;box-shadow:inset 0 1px 0 rgba(125,211,252,.06)}
 :root[data-look="terminal"] .tile .v,:root[data-look="terminal"] td.num,:root[data-look="terminal"] .track .val,
-:root[data-look="terminal"] .tooltip .tv,:root[data-look="terminal"] .ticker{font-family:Consolas,"SFMono-Regular",Menlo,monospace}
+:root[data-look="terminal"] .tooltip .tv{font-family:Consolas,"SFMono-Regular",Menlo,monospace}
 :root[data-look="terminal"] .eyebrow,:root[data-look="terminal"] th,:root[data-look="terminal"] .cgroup{color:var(--chrome);opacity:.85}
 :root[data-look="terminal"] button.on{background:var(--chrome);color:#05070a}
 /* The :not() selector outranks .chip, so the clock stays hidden outside the terminal view */
 :root:not([data-look="terminal"]) .clock{display:none}
-.ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--border);border-radius:6px;background:var(--surface);margin:0 0 16px;font-size:12px}
-.ticker .tt{display:inline-block;padding:7px 0;animation:tick 40s linear infinite}
-.ticker:hover .tt{animation-play-state:paused}
-.ticker .ti{display:inline-block;padding:0 22px;border-right:1px solid var(--grid)}
-.ticker .ti b{color:var(--ink);margin-left:6px}
-.ticker .ti .nm{color:var(--ink-2)}
-@keyframes tick{from{transform:translateX(0)} to{transform:translateX(-50%)}}
 /* Bars grow from zero when the chart draws */
 .track .bar{transition:left .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1)}
 .track .val{transition:opacity .4s ease .5s}
 @media (prefers-reduced-motion: reduce){
-  .ticker .tt{animation:none;white-space:normal}
   .track .bar,.track .val{transition:none}
 }
 *{box-sizing:border-box}
@@ -222,7 +214,7 @@ body.details th.detail, body.details td.detail{display:table-cell}
 .howto{font-size:13px;color:var(--ink-2);margin:0 0 12px}
 .notes{margin:12px 0 0;font-size:12px;color:var(--ink-2);padding-left:18px}
 .notes li{margin:3px 0}
-/* Raw and log scores, under Methodology */
+/* Raw and log scores, under Method */
 .logcheck{margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--grid)}
 .lc-lede{margin:2px 0 10px;font-size:13px;line-height:1.5;color:var(--ink-2);max-width:880px}
 table.lctab{min-width:760px}
@@ -361,7 +353,6 @@ td{border-bottom:1px solid var(--grid)}
 :root[data-look="terminal"] .top h1{color:var(--chrome)}
 :root[data-look="terminal"] button.on,:root[data-look="terminal"] .seg button.on{background:var(--chrome);color:#05070a;border-color:var(--chrome)}
 :root[data-look="terminal"] .card h2::before{color:var(--chrome);border-color:rgba(125,211,252,.3)}
-:root[data-look="terminal"] .ticker{margin-top:0}
 
 @media (max-width:760px){
   .mast-in{padding:22px 16px 84px}
@@ -401,7 +392,7 @@ td{border-bottom:1px solid var(--grid)}
 :root[data-look="terminal"]{ --kicker:var(--chrome); --link:var(--chrome); }
 body{background:var(--page)}
 .wrap{margin-top:0;padding-top:26px}
-/* Top bar and signal ticker */
+/* Top bar */
 .topbar{background:var(--surface);border-bottom:1px solid var(--border)}
 .topbar-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:8px;margin:0;font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
@@ -409,14 +400,6 @@ body{background:var(--page)}
 .topbar .topright{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
 .topbar .logos{padding:6px 12px;border-radius:8px;box-shadow:none}
 .topbar .lg-fb{width:38px} .topbar .lg-wu{width:104px}
-.ticker{border:0;border-radius:0;margin:0;background:#1f2328;color:#e6edf3;font:500 12px/1.4 var(--mono);letter-spacing:.03em}
-.ticker .tt{padding:9px 0}
-.ticker .ti{border-right:1px solid rgba(255,255,255,.12)}
-.ticker .ti .nm{color:#93a1b0}
-.ticker .ti b{color:#fff}
-.ticker .tw{font-weight:650} .ticker .tw.lo{color:#7fb3f2} .ticker .tw.hi{color:#f5a06e} .ticker .tw.no{color:#93a1b0}
-.ticker .up{color:#4ade80} .ticker .down{color:#f87171}
-.ticker .flag{background:rgba(255,255,255,.14);color:#fff}
 a{color:var(--link)}
 button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#fff}
 /* Hero: the question, the dated answer and the key chart */
@@ -430,9 +413,8 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .hero .lead .tk{display:block}
 .hero .lead .tk + .tk{margin-top:6px}
 .hero .lead .tk-when{display:block;margin:0 0 8px;font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.jump{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 18px;font-size:15px}
-.jump a,.kc-link a{color:var(--link);font-weight:650;text-decoration:none}
-.jump a:hover,.kc-link a:hover{text-decoration:underline}
+.kc-link a{color:var(--link);font-weight:650;text-decoration:none}
+.kc-link a:hover{text-decoration:underline}
 /* Credits and data stamp under the answer: a label column and a value column, like a memo header */
 .meta{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:7px 20px;margin:0;padding-top:14px;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--ink-2)}
 .meta dt{margin:0;font:600 10.5px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -480,7 +462,8 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .dk-cell:focus-visible{outline:2px solid var(--kicker);outline-offset:-2px}
 .dk-head{display:flex;flex-direction:column;gap:3px;margin:0 0 8px}
 .dk-name{font:700 12.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
-.dk-when{font:400 11.5px/1.3 var(--mono);color:var(--muted)}
+/* The date line keeps its height when empty, so scores in a row line up whether or not a cell shows a lag */
+.dk-when{min-height:1.3em;font:400 11.5px/1.3 var(--mono);color:var(--muted)}
 .dk-score{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .dk-label{font-size:15px;color:var(--ink-2)}
 .dk-cell.z-comp .dk-score,.dk-cell.z-comp .dk-label,.dk-cell.z-wlow .dk-score,.dk-cell.z-wlow .dk-label{color:var(--low-ink)}
@@ -499,7 +482,6 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .lt-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
 .lt-title{margin:0;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
 .lt-title .dot{color:var(--qm)}
-.lt-upd{margin:0;font:400 13px/1.4 var(--mono);color:var(--ink-2)}
 .lt-lede{margin:10px 0 18px;max-width:780px;font-size:17px;line-height:1.55;color:var(--ink-2)}
 .lt-list{display:grid;gap:14px}
 .lt-card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 28px;align-items:stretch;padding:22px 26px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
@@ -568,7 +550,7 @@ table.scored .s-score .small{font-size:11.5px;font-weight:600;color:inherit}
 table.scored .spark svg{display:block}
 table.scored .s-link{font-weight:600;color:var(--ink);text-decoration:none}
 table.scored .s-link:hover{text-decoration:underline}
-.s-link:focus-visible,.dk-cell:focus-visible,.lt-link:focus-visible,.sn-links a:focus-visible,.jump a:focus-visible{outline:2px solid var(--kicker);outline-offset:2px;border-radius:2px}
+.s-link:focus-visible,.dk-cell:focus-visible,.lt-link:focus-visible,.sn-links a:focus-visible{outline:2px solid var(--kicker);outline-offset:2px;border-radius:2px}
 [data-tip]{cursor:help}
 /* On phones the scored table becomes one card per signal, with no sideways scrolling */
 @media (max-width:760px){
@@ -667,9 +649,9 @@ details.more[open] > summary{margin-bottom:12px}
 }
 @media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px}
   .lt-card{grid-template-columns:1fr;padding:18px} }
-@media (max-width:520px){ .dk-cells{grid-template-columns:1fr} .dk-cell{border-left:0} .dk-cell + .dk-cell{border-top:1px solid var(--border)}
+@media (max-width:520px){ .dk-cells{grid-template-columns:1fr} .dk-cell{border-left:0} .dk-cell + .dk-cell{border-top:1px solid var(--border)} .dk-when:empty{display:none}
   .dk-top,.dk-rowhead,.dk-cell{padding-left:16px;padding-right:16px} }
-@media print{ .ticker{display:none} .keycard,.deskbox,.lt-card{break-inside:avoid} }
+@media print{ .keycard,.deskbox,.lt-card{break-inside:avoid} }
 </style>
 </head>
 <body>
@@ -687,12 +669,11 @@ details.more[open] > summary{margin-bottom:12px}
     </div>
   </div>
 </header>
-<div class="ticker" id="ticker" aria-label="Signal ticker"></div>
 <nav class="secnav" id="secnav" aria-label="Sections">
   <div class="secnav-in">
     <a href="#top" class="sn-home">Summary</a>
     <div class="sn-links">
-      <a href="#desk">Snapshot</a><a href="#chartCard">Time series</a><a href="#scored">Z-score table</a><a href="#movesCard">1M changes</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Caveats</a><a href="#faqCard">FAQ</a><a href="#allocCard">Allocation &amp; funds</a><a href="#methodCard">Methodology</a>
+      <a href="#desk">Snapshot</a><a href="#chartCard">History</a><a href="#scored">Table</a><a href="#movesCard">Big moves</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Limits</a><a href="#faqCard">FAQ</a><a href="#allocCard">Allocation &amp; funds</a><a href="#methodCard">Method</a>
     </div>
     <span class="sn-stat" id="navStat"></span>
   </div>
@@ -705,15 +686,14 @@ details.more[open] > summary{margin-bottom:12px}
       <p class="kicker">Cross-Asset Macro Risk Dashboard &middot; updated every weekday</p>
       <h1 id="heroQ">Is investment risk adequately compensated<span class="qm">?</span></h1>
       <p class="lead" id="takeaway"></p>
-      <p class="jump noprint"><a href="#desk">Snapshot &darr;</a><a href="#scored">Z-score table &darr;</a><a href="#faqCard">FAQ &darr;</a><a href="#limitsCard">Caveats &darr;</a></p>
       <dl class="meta">
         <dt>Prepared for</dt><dd>First Bank portfolio managers</dd>
         <dt>Prepared by</dt><dd class="by">Team 5: <span class="names"><span class="nm">Jian Chen <span class="role">(lead)</span></span>, <span class="nm">Damira Amanbekova</span>, <span class="nm">Qiushi Song</span>, <span class="nm">Jingxin Wang</span>, <span class="nm">Ruimin Yin</span> and <span class="nm">Haosen Zhang</span></span></dd>
-        <dt>Data</dt><dd><span id="sub"></span>. <span id="coverage"></span></dd>
+        <dt>Data</dt><dd><span id="sub"></span> <span id="coverage"></span></dd>
       </dl>
     </div>
     <aside class="keycard frame" aria-labelledby="keyTitle">
-      <p class="kc-head"><span>Key chart</span><span id="keyDate"></span></p>
+      <p class="kc-head"><span>Key chart</span></p>
       <div class="kc-bar">
         <p class="kc-legend"><span><i class="k1"></i>Bond term premium</span><span><i class="k2"></i>Equity risk premium</span></p>
         <span class="seg kc-range noprint" role="group" aria-label="Period"><button type="button" data-krange="5" aria-pressed="false">5Y</button><button type="button" data-krange="10" class="on" aria-pressed="true">10Y</button><button type="button" data-krange="20" aria-pressed="false">20Y</button><button type="button" data-krange="0" aria-pressed="false">All</button></span>
@@ -728,22 +708,20 @@ details.more[open] > summary{margin-bottom:12px}
   <section class="desk" id="desk" aria-labelledby="deskTitle">
     <div class="deskbox frame">
       <div class="dk-top">
-        <h2 class="dk-title" id="deskTitle">Snapshot &mdash; today's z-score for each signal, by horizon</h2>
-        <p class="dk-note">Watch beyond &plusmn;1 &middot; Alert beyond &plusmn;1.5 &middot; colors describe condition, not expected returns</p>
+        <h2 class="dk-title" id="deskTitle">Snapshot: the latest score for each signal</h2>
+        <p class="dk-note">A score of 0 is normal for that signal. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5. Colors show how unusual a reading is, not whether to buy or sell.</p>
       </div>
       <div id="tiles"></div>
     </div>
   </section>
 
   <section class="card" id="chartCard">
-    <h2>Time series: one signal's z-score over time</h2>
-    <p class="lede">0 is normal; beyond &plusmn;1 is a <b>Watch</b>, beyond &plusmn;1.5 an <b>Alert</b>. Pick any signal in the menu.</p>
+    <h2>History: one signal over time</h2>
     <div class="history" id="history"></div>
     <details class="more" id="readMore">
       <summary>How to read this chart</summary>
-      <p class="small">Each signal is scored against its own past 10 years (3 years for the real interest rate). Beyond &plusmn;1 is a Watch, an early sign; beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Both levels are fixed in advance. On the chart, light shading marks Watch and darker shading Alert.</p>
-      <p class="small" id="levelNote"></p>
-      <p class="small">Past Alert spells are runs of months with the score beyond &plusmn;1.5. A spell that is still going, or that is cut off by the start of the data or a missing month (marked +), is listed but not counted, since its full length is unknown. Spells describe the past only; they do not say how long a reading will last.</p>
+      <p class="small">Light shading marks Watch and darker shading marks Alert.</p>
+      <p class="small">A past Alert period is a run of months with the score beyond &plusmn;1.5. A period that is still going, or that is cut off by the start of the data or a missing month (marked +), is listed but not counted, since its full length is unknown. Past periods do not say how long a reading will last.</p>
     </details>
     <details class="more" id="scaleMore">
       <summary>All eight signals on one scale</summary>
@@ -760,30 +738,28 @@ details.more[open] > summary{margin-bottom:12px}
   </section>
 
   <section class="card" id="scored">
-    <h2>Z-score table: all eight signals</h2>
-    <p class="lede">One line per signal: what it reads today, its score, how the score moved since last month, its last 12 months, and where it sits between low and high. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5.</p>
+    <h2>Table: all eight signals</h2>
     <div class="tablewrap" id="scoredTable"></div>
   </section>
 
   <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
     <div class="lt-head">
-      <h2 class="lt-title" id="movesTitle">One-month changes<span class="dot">.</span></h2>
-      <p class="lt-upd" id="movesUpd"></p>
+      <h2 class="lt-title" id="movesTitle">Big moves last month<span class="dot">.</span></h2>
     </div>
-    <p class="lt-lede">Signals whose score moved by 0.5 or more since the previous month, up to three. A month-to-date reading is compared with the last full month.</p>
+    <p class="lt-lede">Signals whose score moved by 0.5 or more since the month before, up to three.</p>
     <div class="lt-list" id="moves"></div>
   </section>
 
   <section class="card" id="heatCard">
-    <h2>Heatmap: all z-scores by month</h2>
-    <p class="lede">Each row is one signal and each column one month. Blue is low and orange high; the stronger the color, the further from normal (Watch from &plusmn;1, Alert from &plusmn;1.5). Hover or tap a cell to read it. The bottom row marks months when the memo's combined warning was on.</p>
+    <h2>Heatmap: every signal, month by month</h2>
+    <p class="lede">Each row is a signal and each column a month. Blue is low, orange is high, and darker means more unusual. Tap a cell to read it. The bottom row shows the memo's combined warning: an unusually low VIX and unusually tight credit spreads in the same month.</p>
     <div class="heatctl noprint"><span class="seg" role="group" aria-label="Period" id="heatRange"></span></div>
     <div class="heatlegend" aria-hidden="true"><span>&minus;3</span><i id="heatGrad"></i><span>+3</span><span class="small" style="display:inline;margin-left:10px">Blank: no data that month</span></div>
     <div class="heat" id="heat"></div>
   </section>
 
   <section class="card" id="limitsCard">
-    <h2>Caveats: what this page can and cannot tell you</h2>
+    <h2>Limits: what this page can and cannot tell you</h2>
     <p class="lede">The signals compare today's market prices with their own history. They are one input to First Bank's investment process, not a forecast and not investment advice.</p>
     <div class="limits">
       <div>
@@ -791,39 +767,32 @@ details.more[open] > summary{margin-bottom:12px}
         <ul>
           <li>Show how unusual each signal is today against its own past, all on one scale.</li>
           <li>Separate the long-term pay for holding risk (years) from short-term market stress (weeks to months).</li>
-          <li>Update itself every weekday from public data, with a date on every reading.</li>
         </ul>
       </div>
       <div>
         <p class="eyebrow">It cannot</p>
         <ul>
-          <li>Say when prices will move. These are valuation and stress signals, not timing signals.</li>
-          <li>Promise that an unusual reading ends soon. For example, <span id="limErp">the equity risk premium stayed low for much of the past decade</span>, a decade in which US stocks rose strongly.</li>
-          <li>Show First Bank's own fund and allocation results. Those use restricted data and stay internal (see below).</li>
+          <li>Say when prices will move, or how long an unusual reading will last.</li>
+          <li>Show real fund and allocation results. Those come from restricted data (CRSP through WRDS) and stay internal; the panels below are samples.</li>
         </ul>
       </div>
     </div>
     <ul class="notes">
       <li><b>Public data only.</b> FRED, Robert Shiller's CAPE data and the Kenneth French Data Library. Paid sources would add longer or richer series: FRED keeps only 3 years of ICE BofA corporate bond spreads, so we use Moody's Baa spread, which starts in 1986.</li>
-      <li><b>Team 2 and Team 3 results stay internal.</b> They are built from Team 1's restricted data (CRSP through WRDS), which cannot be published. The panels below show illustrative samples only.</li>
       <li><b>Fixed rules.</b> The two levels, the scoring windows and the formulas are set in advance and do not change with the results. Every change is recorded in the public code history, and each reading shows its date and data version.</li>
-      <li><b>Not yet validated.</b> Team 4 has not checked these numbers yet. Until it does, each one is marked "Pending review".</li>
+      <li><b>Not yet validated.</b> Team 4 has not checked these numbers yet; until it does, each is marked "Pending review".</li>
     </ul>
   </section>
 
   <section class="card" id="faqCard">
     <h2>FAQ</h2>
     <div class="faq">
-      <details><summary>What do Watch and Alert mean?</summary><p>Each signal is scored against its own past 10 years (3 years for the real interest rate). A score beyond &plusmn;1 is a Watch, an early sign. Beyond &plusmn;1.5 is an Alert, the strategy memo's zones. Over the past 10 years, a signal was beyond &plusmn;1 in <span class="faqW">about half</span> of all months and beyond &plusmn;1.5 in <span class="faqA">about a quarter</span>, so a Watch is common and is not an alarm.</p></details>
-      <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals describe valuation, which changes slowly. The equity risk premium, for example, has been low for much of the past decade while US stocks rose strongly. These signals guide positioning over months and years; they are not timing signals.<span class="faqSp"></span> The time series section lists each signal's past Alert spells.</p></details>
-      <details><summary>Is this investment advice?</summary><p>No. The signals describe valuation and market stress against history. They are one input to First Bank's investment process, not a trade signal.</p></details>
-      <details><summary>How often does the page update?</summary><p>Every weekday, automatically, from public data. The current month is marked "month to date" until it ends. The real interest rate and momentum come from monthly data, so they lag one to two months; each reading shows its date.</p></details>
-      <details><summary>Why is the VIX scored on its downside moves only?</summary><p>The strategy memo scores the VIX against its downside variation, and the page follows the memo as written. Because the VIX history is skewed, it is also scored on its log as a check; see the next question.</p></details>
-      <details><summary>Why not score skewed signals on their logs?</summary><p>Credit spreads and the VIX cannot fall below zero and have long right tails, so we also score them on their logs, with the same rules, as a check.<span class="faqLog"></span> The published score stays on raw values, as set before the check. The full comparison is under Methodology.</p></details>
-      <details><summary>Why Moody's Baa spread and not the ICE BofA spreads?</summary><p>FRED keeps only 3 years of ICE BofA spread data, which is too short for a 10-year score. Moody's Baa spread over the 10-year Treasury goes back to 1986.</p></details>
+      <details><summary>What do Watch and Alert mean?</summary><p>Each signal is scored against its own past 10 years (3 years for the real interest rate). A score beyond &plusmn;1 is a Watch, an early sign. Beyond &plusmn;1.5 is an Alert, the level in First Bank's strategy memo. Over the past 10 years, signals were beyond &plusmn;1 in <span class="faqW">about half</span> of all months and beyond &plusmn;1.5 in <span class="faqA">about a quarter</span>, so a Watch is common and is not an alarm.</p></details>
+      <details><summary>Why can a signal stay on Alert for years?</summary><p>The long-term signals measure valuation, which changes slowly.<span class="faqSp"></span> The History section lists each signal's past Alert periods.</p></details>
+      <details><summary>How often does the page update?</summary><p>Every weekday, from public data. The current month is marked "month to date" until it ends. The real interest rate and momentum use monthly data, so they lag one to two months.</p></details>
+      <details><summary>Why is the VIX scored on its downside moves only?</summary><p>First Bank's strategy memo scores the VIX against its downside moves, and the page follows the memo as written. Because the VIX is skewed, it is also scored on its log as a check; see the next question.</p></details>
+      <details><summary>Why not score skewed signals on their logs?</summary><p>Credit spreads and the VIX cannot fall below zero and have long right tails, so we also score them on their logs, with the same rules, as a check.<span class="faqLog"></span> The published score stays on raw values, as set before the check. The full comparison is under Method.</p></details>
       <details><summary>Which term premium model is used?</summary><p>The Kim-Wright model, published on FRED. The New York Fed's ACM model is an alternative, and a comparison is planned.</p></details>
-      <details><summary>Why are the Team 2 and Team 3 panels samples?</summary><p>Their results are built from restricted data (CRSP through WRDS), so they stay internal. The panels below show illustrative samples only, marked "Not a client result".</p></details>
-      <details><summary>Have these numbers been validated?</summary><p>Not yet. Every number is marked "Pending review" until Team 4 checks it.</p></details>
     </div>
   </section>
 
@@ -871,7 +840,7 @@ details.more[open] > summary{margin-bottom:12px}
 
   <section class="card" id="methodCard">
     <details class="fold">
-    <summary><h2>Methodology: how each signal is built</h2><span class="fold-hint" aria-hidden="true"></span></summary>
+    <summary><h2>Method: how each signal is built</h2><span class="fold-hint" aria-hidden="true"></span></summary>
     <p class="lede">Every signal is a monthly reading from public data, scored against its own past. Full details and code: <a href="https://github.com/Jian-Chen998/team5-macro-dashboard/blob/main/engines/README.md" target="_blank" rel="noopener">engines/README.md</a>.</p>
     <div class="tablewrap" id="methodTable"></div>
     <ul class="notes">
@@ -1035,6 +1004,8 @@ function get(m, id, metric){ return m[id+'|'+metric]; }
 function zone(z){ return z < -ALERT ? 'comp' : (z < -WATCH ? 'wlow' : (z > ALERT ? 'exh' : (z > WATCH ? 'whigh' : 'mid'))); }
 function level(z){ var a = Math.abs(z); return a > ALERT ? 'alert' : (a > WATCH ? 'watch' : 'normal'); }
 function zoneLabel(z){ var l = level(z); return l==='normal' ? 'Normal' : (l==='alert' ? 'Alert' : 'Watch')+(z < 0 ? ' (low)' : ' (high)'); }
+// "2 Alert", "1 Watch", "5 Normal" from counts, leaving out levels with none.
+function levelCounts(c){ return [['alert','Alert'], ['watch','Watch'], ['normal','Normal']].filter(function(k){ return c[k[0]]; }).map(function(k){ return c[k[0]]+' '+k[1]; }); }
 function meaning(e, z){
   var l = level(z);
   if(l==='alert') return z < 0 ? e.low : e.high;
@@ -1104,12 +1075,11 @@ function render(){
 
   document.getElementById('demoBanner').className = 'banner' + (demoOn?' on':'');
   var dates = real.map(function(s){return s.date;}).filter(Boolean).sort();
-  var anyMtd = real.some(function(s){ return s.mtd!==undefined; });
-  document.getElementById('sub').textContent =
-    (dates.length ? 'As of '+prettyDate(dates[dates.length-1])+(anyMtd ? ' (month to date)' : '')+
-      // Signals can end in different months (monthly sources lag); each row shows its own date.
-      (dates[0].slice(0,7)!==dates[dates.length-1].slice(0,7) ? '; dates vary by signal' : '')
-      : 'No market data loaded yet');
+  // The answer above gives the newest date; this line only says how far behind the oldest signal is
+  // (monthly sources lag).
+  var lagMax = dates.length ? lagText(dates[0], dates[dates.length-1]) : '';
+  document.getElementById('sub').textContent = !dates.length ? 'No market data loaded yet.' :
+    (lagMax ? 'Some signals are up to '+lagMax+'.' : '');
   var checked = real.filter(function(s){ return s.validated; }).length;
   document.getElementById('reviewChip').textContent = !real.length ? 'No numbers to review yet' :
     (checked===real.length ? '✓ All numbers checked by Team 4' :
@@ -1144,8 +1114,6 @@ function render(){
   // How often a signal is beyond each level: past 120 complete months, real signals pooled.
   var pool = {n:0, w:0, a:0};
   real.forEach(function(s){ var b = baseRate(s.e.id); if(b){ pool.n += b.n; pool.w += b.nw; pool.a += b.na; } });
-  document.getElementById('levelNote').textContent = pool.n ? 'Over the past 10 years, a signal was beyond ±1 in '+Math.round(100*pool.w/pool.n)+
-    '% of months and beyond ±1.5 in '+Math.round(100*pool.a/pool.n)+'% on average (a normal bell curve gives 32% and 13%). A Watch is common and is not an alarm.' : '';
   if(pool.n){
     Array.prototype.forEach.call(document.querySelectorAll('.faqW'), function(n){ n.textContent = Math.round(100*pool.w/pool.n)+'%'; });
     Array.prototype.forEach.call(document.querySelectorAll('.faqA'), function(n){ n.textContent = Math.round(100*pool.a/pool.n)+'%'; });
@@ -1155,13 +1123,13 @@ function render(){
   real.forEach(function(s){ (alertSpells(s.e.id) || []).forEach(function(x){ if(spellDone(x)){ x.id = s.e.id; allEnded.push(x); } }); });
   var pst = spellStats(allEnded);
   Array.prototype.forEach.call(document.querySelectorAll('.faqSp'), function(n){
-    n.textContent = pst ? ' Long spells are the exception: of '+pst.count+' past Alert spells across the signals, the median lasted '+monthsText(pst.median)+
-      '. The longest: '+SHORT[pst.longest.id]+', '+monthsText(pst.longest.n)+', '+spellSpan(pst.longest)+'.' : '';
+    n.textContent = pst ? ' Most Alerts are shorter: of '+pst.count+' past Alert periods across the signals, the typical one lasted '+monthsText(pst.median)+
+      '. The longest: '+SHORT[pst.longest.id]+', '+monthsText(pst.longest.n)+' ('+spellSpan(pst.longest)+').' : '';
   });
   // Status in the section bar: counts across the eight signals and the newest data date.
   var nc = {alert:0, watch:0, normal:0};
   real.forEach(function(s){ nc[level(s.z)]++; });
-  document.getElementById('navStat').textContent = real.length ? nc.alert+' Alert · '+nc.watch+' Watch · '+nc.normal+' Normal · '+(newest.length===7 ? monthName(newest) : dayMonth(newest)) : '';
+  document.getElementById('navStat').textContent = real.length ? levelCounts(nc).concat(newest.length===7 ? monthName(newest) : dayMonth(newest)).join(' · ') : '';
 
   // Horizon cards: long-term and short-term, each signal with its level, its date and any lag.
   var vol = byId.volatility, cr = byId.credit;
@@ -1169,39 +1137,41 @@ function render(){
   var jointOn = jointReady && vol.z < -ALERT && cr.z < -ALERT;
   // Signal desk: one row per holding period, one cell per signal. Each cell opens that signal's history.
   var HZN = {long:['Long-term', 'years'], short:['Short-term', 'weeks to months']};
-  var LABEL = {comp:'Unusually low', wlow:'Below its usual range', mid:'Normal range', whigh:'Above its usual range', exh:'Unusually high'};
-  var TAG = {comp:'Alert', wlow:'Watch', mid:'Normal', whigh:'Watch', exh:'Alert'};
+  // One tag per cell gives the level and its side; the colored score gives the size.
+  var TAG = {comp:'Alert (low)', wlow:'Watch (low)', mid:'Normal', whigh:'Watch (high)', exh:'Alert (high)'};
   document.getElementById('tiles').innerHTML = Object.keys(GROUPS).map(function(g){
     var mine = st.filter(function(s){ return s.e.group===g; }), cnt = {alert:0, watch:0, normal:0};
     mine.forEach(function(s){ if(s.z!==undefined && s.status==='real') cnt[level(s.z)]++; });
     var cells = mine.map(function(s){
       var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', b = has && s.status==='real' ? baseRate(s.e.id) : null;
       var lag = has ? lagText(s.date, newest) : '';
-      var when = has && s.date ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+(lag ? ' · '+lag : '') : '';
+      // A date only when the signal is behind the newest data; the others share the date in the answer above.
+      var when = has && s.date && lag ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+' · '+lag : '';
       var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') : '';
       return '<a class="dk-cell z-'+zn+'" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
         '<span class="dk-head"><span class="dk-name">'+esc(SHORT[s.e.id])+'</span><span class="dk-when">'+esc(when)+'</span></span>'+
         '<span class="dk-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</span>'+
-        '<span class="dk-label">'+(has ? LABEL[zn] : 'No data yet')+'</span>'+
+        (has ? '' : '<span class="dk-label">No data yet</span>')+
         '<span class="dk-foot">'+(has ? '<span class="dk-tag t-'+zn+'">'+TAG[zn]+'</span>' : '<span></span>')+'<span class="dk-arrow" aria-hidden="true">&rarr;</span></span></a>';
     }).join('');
     return '<div class="dk-row"><p class="dk-rowhead"><span>'+HZN[g][0]+' &middot; '+HZN[g][1]+'</span><span>'+
-      cnt.alert+' Alert &middot; '+cnt.watch+' Watch &middot; '+cnt.normal+' Normal</span></p><div class="dk-cells">'+cells+'</div></div>';
+      levelCounts(cnt).join(' &middot; ')+'</span></p><div class="dk-cells">'+cells+'</div></div>';
   }).join('');
-  // Key chart text: two sentences. The two signals in words (the chart labels carry the scores), then, when the
-  // equity risk premium is on Alert, how common that has been over the past 10 years (a counterexample).
+  // Key chart text: one sentence. The answer above already says what the two signals mean, so when the equity
+  // risk premium is on Alert the text gives a counterexample: how common that has been over the past 10 years.
+  // Otherwise it names the two signals' levels in words (the chart labels carry the scores).
   var tp = byId.term_premium, ep = byId.erp, erpK = monthlyZ('erp').filter(function(p){ return p.full; }).slice(-120);
   var INWORDS = {comp:'unusually low', wlow:'below its usual range', mid:'in its normal range', whigh:'above its usual range', exh:'unusually high'};
   var epSide = ep.z!==undefined && level(ep.z)==='alert' ? (ep.z < 0 ? 'low' : 'high') : '';
-  document.getElementById('keyDate').textContent = newest ? 'As of '+prettyDate(newest) : '';
   document.getElementById('keyText').textContent = (tp.z!==undefined && ep.z!==undefined && tp.status==='real' && ep.status==='real')
-    ? 'The bond term premium is '+INWORDS[zone(tp.z)]+', and the equity risk premium is '+INWORDS[zone(ep.z)]+'.'+
-      (epSide && erpK.length >= 24 ? ' Over the past '+(erpK.length===120 ? '10 years' : erpK.length+' months')+', the equity risk premium was on Alert ('+epSide+') in '+
-        Math.round(100*erpK.filter(function(p){ return epSide==='low' ? p.v < -ALERT : p.v > ALERT; }).length/erpK.length)+'% of months.' : '')
+    ? (epSide && erpK.length >= 24
+        ? 'Over the past '+(erpK.length===120 ? '10 years' : erpK.length+' months')+', the equity risk premium was on Alert ('+epSide+') in '+
+          Math.round(100*erpK.filter(function(p){ return epSide==='low' ? p.v < -ALERT : p.v > ALERT; }).length/erpK.length)+'% of months'+
+          (epSide==='low' && erpK.length===120 ? ', a decade in which US stocks rose strongly.' : '.')
+        : 'The bond term premium is '+INWORDS[zone(tp.z)]+', and the equity risk premium is '+INWORDS[zone(ep.z)]+'.')
     : 'Waiting for data on these two signals.';
   drawKey();
 
-  renderTicker(st);
   renderChart(st);
   if(!histUser){
     var firstAlert = st.filter(function(s){ return s.status==='real' && s.z!==undefined && level(s.z)==='alert'; })[0];
@@ -1223,10 +1193,6 @@ function render(){
   } else {
     j.innerHTML = '<b>Combined warning (calm markets and tight credit): waiting for data.</b> The memo treats unusually low VIX together with unusually tight credit spreads as a warning sign; it needs both signals.';
   }
-  // Limits card: how long the equity risk premium has spent on Alert (low), read from the data.
-  var erpM = monthlyZ('erp').filter(function(p){ return p.full; }).slice(-120), limEl = document.getElementById('limErp');
-  if(limEl && erpM.length >= 24) limEl.textContent = 'the equity risk premium was on Alert (low) in '+
-    Math.round(100*erpM.filter(function(p){ return p.v < -ALERT; }).length/erpM.length)+'% of the past '+erpM.length+' months';
   renderAllocation();
   renderFunds();
 }
@@ -1314,26 +1280,6 @@ function countUp(root){
     };
     step();
   });
-}
-// Ticker for the terminal view: one item per signal, repeated once so the scroll loops seamlessly.
-var TICK = {real_rate:'REAL RATE', breakeven:'INFLATION EXP', term_premium:'TERM PREMIUM', erp:'EQUITY RISK PREM',
-            volatility:'VIX', momentum:'MOMENTUM', yield_curve:'CURVE 10Y-2Y', credit:'CREDIT SPREADS'};
-function renderTicker(st){
-  var items = st.map(function(s){
-    var body;
-    if(s.z===undefined) body = '<b style="color:var(--muted)">NO DATA</b>';
-    else {
-      var zn = zone(s.z), word = {comp:'ALERT LOW', wlow:'WATCH LOW', mid:'NORMAL', whigh:'WATCH HIGH', exh:'ALERT HIGH'}[zn];
-      var cls = zn==='comp' || zn==='wlow' ? 'lo' : (zn==='exh' || zn==='whigh' ? 'hi' : 'no');
-      body = '<b>'+zfmt(s.z)+'</b> <span class="tw '+cls+'">'+word+'</span>'+
-             (s.c3!==undefined && s.c3!==null ? ' '+fmtChg(s.c3, s.unit) : '')+
-             (s.status!=='real' ? ' <span class="flag">TEST</span>' : '');
-    }
-    return '<span class="ti"><span class="nm">'+TICK[s.e.id]+'</span>'+body+'</span>';
-  }).join('');
-  var html = '<div class="tt">'+items+items+'</div>', el = document.getElementById('ticker');
-  // Rebuild only when the text changes, so moving the cutoff slider does not restart the scroll.
-  if(el.getAttribute('data-h')!==html){ el.innerHTML = html; el.setAttribute('data-h', html); }
 }
 // Tooltip text is set with textContent: values can come from loaded CSV files.
 function showTip(s, x, y){
@@ -1503,18 +1449,16 @@ function renderMoves(st){
     .sort(function(a, b){ return Math.abs(b.mv.d) - Math.abs(a.mv.d); }).slice(0, 3);
   var card = document.getElementById('movesCard');
   card.hidden = !all.length;
-  var rel = st.map(function(s){ return (String(s.release||'').match(/\d{4}-\d{2}-\d{2}/) || [''])[0]; }).filter(Boolean).sort();
-  document.getElementById('movesUpd').textContent = rel.length ? 'updated '+rel[rel.length-1] : '';
   // One card per signal, like a short note: tag, month, headline, summary, link and a small chart.
   document.getElementById('moves').innerHTML = items.map(function(x){
     var a = x.mv.from, b = x.mv.to, za = zone(a.v), zb = zone(b.v);
     var when = function(p){ return monthName(p.month)+(p.full ? '' : ' so far'); };
-    var more = level(b.v)==='normal' ? '' : ' '+firstSentence(meaning(x.s.e, b.v));
+    // The headline gives the move; the summary gives the level now and, on Alert, what it means.
+    var more = level(b.v)==='alert' ? ' '+firstSentence(meaning(x.s.e, b.v)) : '';
     return '<article class="lt-card"><div class="lt-body">'+
       '<p class="lt-meta"><span class="lt-tag">'+(x.s.e.group==='long' ? 'Long-term' : 'Short-term')+'</span><span class="lt-date">'+esc(when(b))+'</span></p>'+
       '<h3 class="lt-h">'+esc(x.s.e.name)+(x.mv.d > 0 ? ' rose' : ' fell')+' from '+zfmt(a.v)+' to '+zfmt(b.v)+'</h3>'+
-      '<p class="lt-sum">The score moved '+sign(x.mv.d)+Math.abs(x.mv.d).toFixed(2)+' from '+esc(when(a))+' to '+esc(when(b))+'. '+
-        (za!==zb ? 'Now ' : 'Still ')+esc(zoneLabel(b.v))+'.'+esc(more)+'</p>'+
+      '<p class="lt-sum">'+(za!==zb ? 'Now ' : 'Still ')+(level(b.v)==='normal' ? 'normal' : 'on '+esc(zoneLabel(b.v)))+'.'+esc(more)+'</p>'+
       '<a class="lt-link" href="?signal='+x.s.e.id+'#chartCard" data-open="'+x.s.e.id+'">See its history &rarr;</a></div>'+
       '<div class="lt-chart" data-spark="'+x.s.e.id+'"></div></article>';
   }).join('') || '<p class="lt-none">No signal\'s score moved by 0.5 or more since last month.</p>';
@@ -1647,7 +1591,8 @@ function gaugeCard(e){
   // Months in a row in today's zone, counting back from the newest month. A missing month ends the count.
   var run = 0;
   for(var i = mz.length-1; i >= 0 && zone(mz[i].v)===zn && (i===mz.length-1 || monthIndex(mz[i+1].month) - monthIndex(mz[i].month)===1); i--) run++;
-  // Past Alert spells are shown once, in the table under the chart, not repeated here.
+  // Past Alert spells are shown once, in the table under the chart. On Alert, that table also says how long
+  // today's spell has run, so the run length shows here only for Watch and Normal.
   var last = mz[mz.length-1], prev = mz.length > 1 ? mz[mz.length-2] : null;
   var yrAgo = mz.filter(function(p){ return monthIndex(p.month)===monthIndex(last.month)-12; })[0];
   var cmp = function(label, p){
@@ -1660,7 +1605,7 @@ function gaugeCard(e){
     '<p class="gc-head"><span>'+esc(SHORT[e.id])+'</span><span>'+esc(s.date.length===7 ? monthName(s.date) : prettyDate(s.date))+'</span></p>'+
     '<p class="gc-score z-'+zn+'">'+zfmt(s.z)+'</p>'+
     '<p class="gc-zone z-'+zn+'">'+esc(zoneLabel(s.z))+'</p>'+
-    '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z).toLowerCase())+' for '+run+' months in a row' : 'new this month')+'</p>'+
+    (level(s.z)==='alert' ? '' : '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z))+' for '+run+' months in a row' : 'New this month')+'</p>')+
     zoneBar(s.z, true)+
     '<div class="gc-cmps">'+cmp('Month before', prev)+cmp('A year earlier', yrAgo)+'</div>'+
     '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p></aside>';
@@ -2102,7 +2047,7 @@ function renderHistory(){
   var seg = function(list, cur, attr){
     return list.map(function(o){ return '<button type="button" '+attr+'="'+o[0]+'" aria-pressed="'+(o[0]===cur)+'"'+(o[0]===cur?' class="on"':'')+'>'+o[1]+'</button>'; }).join('');
   };
-  var h = '<div class="hhead"><div><p class="eyebrow">History</p><h3>'+esc(e.name)+'</h3><span class="small">'+esc(e.what)+'</span></div>'+
+  var h = '<div class="hhead"><div><h3>'+esc(e.name)+'</h3><span class="small">'+esc(e.what)+'</span></div>'+
     '<div class="hctl noprint"><select id="histSel" aria-label="Signal">'+
     ENGINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===e.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
     '<span class="seg" role="group" aria-label="Measure">'+seg([['z_score','Score'],['level','Level']], histMetric, 'data-m')+'</span>'+
@@ -2120,7 +2065,7 @@ function renderHistory(){
   if(every.some(function(p){ return p.status!=='real'; })) note += (note ? ' ' : '')+'Includes test or placeholder data, not real history.';
   if(note) h += '<p class="small" style="margin:6px 0 0">'+esc(note)+'</p>';
   if(pts.length){
-    h += '<details class="numbers"><summary>Show the numbers ('+pts.length+(pts.length > 1 ? ', '+esc(prettyDate(pts[0].date))+' to '+esc(prettyDate(pts[pts.length-1].date)) : '')+')</summary><div class="tablewrap"><table style="min-width:0;max-width:440px"><thead><tr><th>Date</th><th class="num">'+(isZ?'Score':'Level')+'</th><th>Data</th></tr></thead><tbody>'+
+    h += '<details class="numbers"><summary>Show the numbers ('+pts.length+(pts.length===1 ? ' reading' : ' readings')+(pts.length > 1 ? ', '+esc(prettyDate(pts[0].date))+' to '+esc(prettyDate(pts[pts.length-1].date)) : '')+')</summary><div class="tablewrap"><table style="min-width:0;max-width:440px"><thead><tr><th>Date</th><th class="num">'+(isZ?'Score':'Level')+'</th><th>Data</th></tr></thead><tbody>'+
       pts.slice().reverse().map(function(p){ return '<tr><td>'+esc(prettyDate(p.date))+'</td><td class="num">'+esc(histFmt(p.v, unit))+'</td><td>'+esc(STATUS_LABEL[p.status]||p.status)+(p.mtd?', month to date (provisional)':'')+'</td></tr>'; }).join('')+
       '</tbody></table></div></details>';
   }
@@ -2139,13 +2084,13 @@ function renderHistory(){
     if(openSp){
       var same = spellStats(done.filter(function(x){ return x.side===openSp.side; }));
       nowNote = 'Now: on Alert ('+openSp.side+') for '+monthsText(openSp.n)+
-        (same && openSp.n > same.longest.n ? ', longer than any past '+openSp.side+' spell.' : ' so far.');
+        (same && openSp.n > same.longest.n ? ', longer than any past '+openSp.side+' period.' : ' so far.');
     }
-    h += '<div class="spells"><p class="eyebrow">Past Alert spells &middot; score beyond ±1.5 &middot; since '+esc(monthName(mzAll[0].month))+'</p>'+
+    h += '<div class="spells"><p class="eyebrow">Past Alert periods since '+esc(monthName(mzAll[0].month))+'</p>'+
       (nowNote ? '<p class="sp-note">'+esc(nowNote)+'</p>' : '')+
-      '<div class="tablewrap"><table class="sptab spsum"><thead><tr><th>Alert direction</th><th class="num">Past spells</th><th class="num">Median length</th><th>Longest spell</th></tr></thead>'+
+      '<div class="tablewrap"><table class="sptab spsum"><thead><tr><th>Side</th><th class="num">Count</th><th class="num">Typical length</th><th>Longest</th></tr></thead>'+
       '<tbody>'+spRow('high')+spRow('low')+'</tbody></table></div>'+
-      (spl.length ? '<details class="numbers"><summary>List every spell ('+spl.length+')</summary><div class="tablewrap"><table class="sptab"><thead><tr>'+
+      (spl.length ? '<details class="numbers"><summary>List all '+spl.length+'</summary><div class="tablewrap"><table class="sptab"><thead><tr>'+
         '<th>Side</th><th>From</th><th>To</th><th class="num">Months</th><th class="num">Most extreme score</th></tr></thead><tbody>'+
         spl.slice().reverse().map(function(x){
           return '<tr><td>'+(x.side==='high' ? 'High' : 'Low')+'</td><td>'+esc(monthName(x.from))+'</td><td>'+(x.open ? 'ongoing' : esc(monthName(x.to)))+'</td>'+
