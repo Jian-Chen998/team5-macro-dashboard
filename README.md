@@ -100,7 +100,7 @@ Then load the CSV with **Load data files**. For Team 3, `--windows` picks the wi
 - **Show sources and details**: shows owners, planned sources, release IDs and technical columns. They are hidden by default so the page reads cleanly for a portfolio manager.
 - **Export table (CSV)** includes a plain-language "what it means" column. **Print / save as PDF** prints what is on screen.
 - **For teams** (folded, under the page tools): the tools teams use to load and test data, kept out of a reader's way. Loaded files and placeholder data stay in that browser tab only; reloading the page goes back to the published data.
-  - **Load data files**: pick one or several CSVs. They are merged.
+  - **Load data files**: pick one or several CSVs. A Team 2 or Team 3 file replaces everything its panel showed, sample included, and opens that panel; old and new results never mix. Signal rows are added to what is there, and for the same signal, month and measure the row loaded last wins. If a file cannot be used (wrong format, a Team 2 file missing its portfolio or asset rows, or one team's results in two files), nothing changes. A note under the buttons says what was loaded or why not.
   - **Download CSV template**: a starting file in the input format.
   - **Preview with placeholder data**: fills empty rows with made-up numbers tagged TEST. Never present these as real.
   - **Clear loaded data**: drops every loaded row, leaving only the built-in memo example.

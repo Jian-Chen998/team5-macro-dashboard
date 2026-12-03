@@ -626,6 +626,8 @@ details.teamtools > summary::after{content:" \2193"}
 details.teamtools[open] > summary::after{content:" \2191"}
 details.teamtools .toolbar{margin:10px 0 6px}
 details.teamtools .small{max-width:760px}
+details.teamtools .loadnote{max-width:760px;margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+details.teamtools .loadnote:empty{margin:0}
 details.more{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--grid)}
 details.more > summary{cursor:pointer;list-style:none;font-weight:650;color:var(--link)}
 details.more > summary::-webkit-details-marker{display:none}
@@ -827,6 +829,7 @@ details.more[open] > summary{margin-bottom:12px}
       <button id="clearBtn" type="button">Clear loaded data</button>
       <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
     </div>
+    <p class="loadnote" id="loadNote" role="status" aria-live="polite"></p>
     <p class="small">Loaded files and placeholder data stay in this browser tab only; nothing is uploaded. Reload the page to go back to the published data.</p>
   </details>
 
@@ -2824,12 +2827,88 @@ document.getElementById('detailBtn').addEventListener('click', function(){
   this.classList.toggle('on', on); this.setAttribute('aria-pressed', on);
   this.textContent = on ? 'Hide sources and details' : 'Show sources and details';
 });
+// Load data files. Team 2 (alloc/...) and Team 3 (fund/...) results replace everything their panel held,
+// sample included, so results from two files never mix. Signal rows are added as before: for the same
+// signal, month and measure, the row loaded last wins. Any problem: nothing changes and the note says why.
+var DATASETS = [
+  {prefix:'alloc/', team:'Team 2', panel:'Asset allocation', card:'allocCard'},
+  {prefix:'fund/', team:'Team 3', panel:'Fund report cards', card:'fundCard'}
+];
+// Datasets loaded by hand. The page's own sample or published file must not be added on top of them later.
+var userSets = {};
+function hasPrefix(r, p){ return (r.entity||'').indexOf(p)===0; }
+function rowsText(n){ return n+(n===1 ? ' row' : ' rows'); }
+function setLoadNote(ok, text){
+  document.getElementById('loadNote').innerHTML = text ? '<b>'+(ok ? 'Loaded.' : 'Not loaded.')+'</b> '+esc(text) : '';
+}
+// Why a team's rows cannot be shown, or '' when they can. Same needs as renderAllocation and renderFunds.
+function datasetProblem(d, list){
+  var by = {};
+  list.forEach(function(r){ if(r.value==='' || r.value===undefined) return; (by[r.entity.slice(d.prefix.length)] = by[r.entity.slice(d.prefix.length)] || {})[r.metric] = 1; });
+  if(d.prefix==='alloc/'){
+    if(!by.portfolio || !Object.keys(by.portfolio).some(function(m){ return /.\.status$/.test(m); })) return 'it has no portfolio summary rows (alloc/portfolio)';
+    if(!Object.keys(by).some(function(k){ return k!=='portfolio' && k!=='frontier'; })) return 'it has no asset rows';
+  } else if(!Object.keys(by).length) return 'its fund rows have no values';
+  return '';
+}
+function applyFiles(got){
+  var ids = ENGINES.map(function(e){ return e.id; });
+  var sets = {}, sig = [], sigIds = {}, other = 0, bad = '';
+  got.forEach(function(g){
+    if(bad) return;
+    if(!g.rows){ bad = 'Could not read '+g.name+'.'; return; }
+    var mine = {}, hit = 0;
+    g.rows.forEach(function(r){
+      var d = DATASETS.filter(function(x){ return hasPrefix(r, x.prefix); })[0];
+      if(d){ (mine[d.prefix] = mine[d.prefix] || []).push(r); hit++; }
+      else if(ids.indexOf(r.entity)>=0){ sig.push(r); sigIds[r.entity] = 1; hit++; }
+      else other++;
+    });
+    if(!hit){ bad = g.name+' has no rows this page can use. Each row needs date, entity, metric and value; the Download CSV template button shows the format.'; return; }
+    DATASETS.forEach(function(d){
+      if(bad || !mine[d.prefix]) return;
+      if(sets[d.prefix]){ bad = d.team+'\'s results are in both '+sets[d.prefix].name+' and '+g.name+'. Load one file per team.'; return; }
+      var why = datasetProblem(d, mine[d.prefix]);
+      if(why){ bad = g.name+' cannot replace '+d.team+'\'s results: '+why+'.'; return; }
+      sets[d.prefix] = {name:g.name, rows:mine[d.prefix]};
+    });
+  });
+  if(bad){ setLoadNote(false, bad+' Nothing was changed.'); return; }
+
+  var said = [], open = [];
+  DATASETS.forEach(function(d){
+    var s = sets[d.prefix]; if(!s) return;
+    // The sample's what-if rows are marked hypothetical, so the sample is told apart as panelStatus does.
+    var before = rows.filter(function(r){ return hasPrefix(r, d.prefix); });
+    var odd = before.filter(function(r){ return r.data_status!=='real' && r.data_status!=='hypothetical'; });
+    var was = !before.length ? '' : (odd.length && odd.every(function(r){ return r.data_status==='synthetic'; }) ? 'the sample' : 'the earlier results');
+    rows = rows.filter(function(r){ return !hasPrefix(r, d.prefix); }).concat(s.rows);
+    userSets[d.prefix] = true;
+    said.push('The '+d.panel+' panel now shows '+s.name+' ('+rowsText(s.rows.length)+' from '+d.team+')'+(was ? ' in place of '+was : '')+'.');
+    open.push(d.card);
+  });
+  // Choices made for the old results may not exist in the new ones: start each replaced panel fresh.
+  if(sets['alloc/']){ allocL = 'reference'; allocR = 'baseline_solution'; allocPrev = {}; frontierCache = null; }
+  if(sets['fund/']){ fundWindow = null; fundType = 'all'; fundSort = 'name'; fundPick = []; fundHistF = null; fundSeriesCache = null; }
+  if(sig.length){
+    rows = rows.concat(sig);
+    var names = ENGINES.filter(function(e){ return sigIds[e.id]; }).map(function(e){ return e.name; });
+    said.push('Signals: '+rowsText(sig.length)+' added ('+(names.length > 3 ? names.length+' signals' : names.join(', '))+').');
+  }
+  if(other) said.push(rowsText(other)+' matched no signal or panel and '+(other===1 ? 'was' : 'were')+' left out.');
+  render();
+  setLoadNote(true, said.join(' '));
+  // Open the panels that changed and bring the first one into view.
+  open.forEach(function(id){ var f = document.querySelector('#'+id+' > details.fold'); if(f) f.open = true; });
+  if(open.length) document.getElementById(open[0]).scrollIntoView({block:'start', behavior: REDUCED ? 'auto' : 'smooth'});
+}
 document.getElementById('csvFiles').addEventListener('change', function(ev){
-  var files = Array.prototype.slice.call(ev.target.files);
-  var pending = files.length;
-  files.forEach(function(f){
+  var files = Array.prototype.slice.call(ev.target.files), got = [], pending = files.length;
+  files.forEach(function(f, i){
     var r = new FileReader();
-    r.onload = function(){ rows = rows.concat(parseCSV(String(r.result))); if(--pending===0) render(); };
+    var done = function(list){ got[i] = {name:f.name, rows:list}; if(--pending===0) applyFiles(got); };
+    r.onload = function(){ done(parseCSV(String(r.result))); };
+    r.onerror = function(){ done(null); };
     r.readAsText(f);
   });
   ev.target.value = '';
@@ -2837,7 +2916,7 @@ document.getElementById('csvFiles').addEventListener('change', function(ev){
 document.getElementById('demoBtn').addEventListener('click', function(){
   demoOn = !demoOn; this.classList.toggle('on', demoOn); this.setAttribute('aria-pressed', demoOn); render();
 });
-document.getElementById('clearBtn').addEventListener('click', function(){ rows = parseCSV(DEFAULT_CSV); render(); });
+document.getElementById('clearBtn').addEventListener('click', function(){ rows = parseCSV(DEFAULT_CSV); setLoadNote(); render(); });
 document.getElementById('tplBtn').addEventListener('click', function(){
   var ex = HEADER+'\n'+
     '2026-09,real_rate,level,0.0185,decimal,data_v1.0,real,FALSE\n'+
@@ -2875,8 +2954,10 @@ if(/^https?:$/.test(location.protocol)){
   };
   var addRows = function(t){ if(t){ rows = rows.concat(parseCSV(t)); render(); } };
   ENGINES.forEach(function(e){ grab('inputs/'+e.id+'.csv').then(addRows); });
-  ['allocation','funds'].forEach(function(id){
-    grab('inputs/'+id+'.csv').then(function(t){ return t || grab('inputs/samples/'+id+'_sample.csv'); }).then(addRows);
+  // A panel already filled from Load data files keeps what was loaded.
+  [['allocation','alloc/'], ['funds','fund/']].forEach(function(x){
+    grab('inputs/'+x[0]+'.csv').then(function(t){ return t || grab('inputs/samples/'+x[0]+'_sample.csv'); })
+      .then(function(t){ if(!userSets[x[1]]) addRows(t); });
   });
 }
 </script>
