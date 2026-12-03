@@ -59,6 +59,7 @@ The page also has an **Asset allocation** panel (Team 2) and a **Fund report car
 python adapters/convert.py team2 path/to/dashboard_result.json -o inputs/allocation.csv
 
 # Team 3: the run folder holds fit_stats.csv, coefficients.csv and performance.csv
+# (and series.csv and run_manifest.json when Team 3 wrote them)
 python adapters/convert.py team3 path/to/run_folder -o inputs/funds.csv
 ```
 
@@ -69,7 +70,9 @@ Then load the CSV with **Load data files**. For Team 3, `--windows` picks the wi
 - **Return over time:** when the run folder has `series.csv`, the fund panel draws each fund's cumulative return above cash next to the part its factor model explains. Team 3 writes monthly series for `full` and `common` only.
 - **Sharpe interval:** `sharpe_ci_low` and `sharpe_ci_high` are shown under each Sharpe ratio as its 95% interval.
 
-- **Restricted data:** results built from Team 1's real release are restricted. `inputs/allocation.csv` and `inputs/funds.csv` are in `.gitignore`, so keep them out of this repo and share them only as your team agrees.
+- **Checks before writing:** the converter stops with an error and writes nothing if the input mixes runs or releases; repeats an asset, record or fund row; declares a unit other than decimals; has a number that is not finite or not written in full (such as `Infinity` or `0.10oops`); has a number far outside its unit's range, a sign that it is in percent; or has a successful fit without all of its coefficients. Team 3's `series.csv` and `run_manifest.json` may be absent. When the manifest is there, the files must match its run, release and row counts.
+- **Manifest:** next to each output, the converter writes `<name>.manifest.json`: the SHA-256 of each input file, the run and release, the options, the converter's own SHA-256 and git commit, the output's SHA-256, and the run details Team 2 or Team 3 recorded, without local folder paths. The output and its manifest replace earlier files in one step.
+- **Restricted data:** results built from Team 1's real release are restricted. `inputs/allocation.csv`, `inputs/funds.csv` and their manifests are in `.gitignore`, so keep them out of this repo and share them only as your team agrees.
 - **Validated:** rows are marked not validated unless you pass `--team4-validated`, which is only for a file Team 4 has checked.
 - **Team 3 rules kept:** bond fund alpha is never shown, alpha stays monthly, and "insufficient history" is shown as no result.
 - **Benchmark comparison:** with Team 3's contract 1.5 or later (current: 1.6, on Team 1's `data_v1.1`), the converter also reads each fund's benchmark proxy, its `Benchmark` model and the columns `active_return`, `tracking_error`, `information_ratio` and `n_obs_relative` in `performance.csv`. The fund panel then shows an **Against its benchmark** table. Blank values stay blank: a fund without a proxy shows "No single benchmark fund", and a proxy with too little history for the period shows "Benchmark history too short". Older run folders without these columns still convert; the table is simply not shown.

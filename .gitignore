@@ -1,4 +1,6 @@
 # Results built from Team 1's real data are restricted. Do not commit them.
 inputs/allocation.csv
 inputs/funds.csv
+inputs/allocation.manifest.json
+inputs/funds.manifest.json
 __pycache__/

@@ -7,6 +7,7 @@ Every row is marked synthetic, so the dashboard tags it and never treats it as a
     python adapters/make_samples.py
 """
 import csv
+import json
 import math
 import random
 import tempfile
@@ -16,6 +17,10 @@ from convert import convert_team2, convert_team3, write_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ["SAMPLE_equity", "SAMPLE_intl", "SAMPLE_bonds"]
+RUN = "made_up_run"
+# The units Team 2 declares in suite.units (dashboard-result/1); the converter checks them.
+UNITS = {"weights": "decimal", "expected_return": "annual_arithmetic_decimal", "volatility": "annual_decimal",
+         "volatility_contributions": "annual_decimal", "risk_shares": "fraction", "delta": "decimal_difference"}
 
 
 def record(record_id, role, weights, er, vol, contributions, **extra):
@@ -34,9 +39,10 @@ def team2_sample():
                    changes=[{"field": "expected_returns", "asset_id": "SAMPLE_equity", "delta": -0.01}])
     failed = {"record_id": "scenario_2", "role": "scenario_target", "status": "infeasible", "weights": None, "metrics": None,
               "data_status": "hypothetical", "changes": [{"field": "upper_bounds", "asset_id": "SAMPLE_equity", "new": 0.05}]}
-    return {"schema_version": "dashboard-result/1", "status": "partial_failure",
+    return {"schema_version": "dashboard-result/1", "status": "partial_failure", "result_id": "made_up_result",
             "source": {"data_status": "synthetic", "release_id": "made_up_sample"},
-            "suite": {"asset_ids": ASSETS, "reference": reference, "baseline_solution": baseline, "scenarios": [lower, failed]},
+            "suite": {"asset_ids": list(ASSETS), "units": dict(UNITS), "provenance": {"release_id": "made_up_sample"},
+                      "reference": reference, "baseline_solution": baseline, "scenarios": [lower, failed]},
             "frontier": frontier_sample()}
 
 
@@ -61,18 +67,19 @@ def write_table(path, rows):
 
 
 def fit(fund, model, window, status, nobs, r2, reason="", bench=""):
-    return {"entity_id": fund, "model": model, "window_id": window, "status": status, "status_reason": reason,
+    return {"run_id": RUN, "entity_id": fund, "model": model, "window_id": window, "status": status, "status_reason": reason,
             "r2": r2, "nobs": nobs, "end_period": "2026-06" if status == "ok" else "", "data_status": "synthetic",
             "proxy_obs": 0, "release_id": "made_up_sample", "benchmark_id": bench}
 
 
 def coef(fund, model, window, term, estimate, t):
-    return {"entity_id": fund, "model": model, "window_id": window, "term": term, "estimate": estimate, "t_stat": t}
+    return {"run_id": RUN, "entity_id": fund, "model": model, "window_id": window, "term": term, "estimate": estimate,
+            "t_stat": t}
 
 
 def perf(fund, window, ret, vol, sharpe, status="ok", bench="", active="", te="", ir="", n_rel="", se=0.3):
     """Contract 1.5 adds the columns against the benchmark proxy; blank when there is none."""
-    return {"entity_id": fund, "window_id": window, "status": status, "end_period": "2026-06", "ann_return": ret,
+    return {"run_id": RUN, "entity_id": fund, "window_id": window, "status": status, "end_period": "2026-06", "ann_return": ret,
             "ann_vol": vol, "sharpe": sharpe, "sharpe_ci_low": round(sharpe - 1.96 * se, 4),
             "sharpe_ci_high": round(sharpe + 1.96 * se, 4), "data_status": "synthetic", "release_id": "made_up_sample",
             "benchmark_id": bench, "active_return": active, "tracking_error": te, "information_ratio": ir,
@@ -116,10 +123,15 @@ def team3_sample(folder):
             coefs += [coef("SAMPLE_BOND_C", "Benchmark", window, "alpha", 0.0001, 0.4),
                       coef("SAMPLE_BOND_C", "Benchmark", window, "benchmark", 0.92, 15.2)]
         fits.append(fit("SAMPLE_BOND_C", "Carhart4", window, "not_applicable", "", ""))
-    write_table(folder / "fit_stats.csv", fits)
-    write_table(folder / "coefficients.csv", coefs)
-    write_table(folder / "performance.csv", perfs)
-    write_table(folder / "series.csv", series_sample())
+    series = series_sample()
+    tables = {"fit_stats.csv": fits, "coefficients.csv": coefs, "performance.csv": perfs, "series.csv": series}
+    for name, rows in tables.items():
+        write_table(folder / name, rows)
+    # Team 3 writes run_manifest.json beside its files; the converter checks the files against it.
+    manifest = {"note": "Made up to test the converter; not from Team 3's code.", "run_id": RUN,
+                "release": {"release_id": "made_up_sample", "as_of": "2026-06"},
+                "outputs": {name: {"rows": len(rows)} for name, rows in tables.items()}}
+    (folder / "run_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def series_sample():
@@ -130,7 +142,7 @@ def series_sample():
             y, m = 2016 + (i + 6) // 12, (i + 6) % 12 + 1
             market = rng.gauss(0.006, 0.04)
             fitted = beta * market
-            rows.append({"entity_id": fund, "model": model, "window_id": "full", "period": f"{y}-{m:02d}",
+            rows.append({"run_id": RUN, "entity_id": fund, "model": model, "window_id": "full", "period": f"{y}-{m:02d}",
                          "excess_return": round(fitted + rng.gauss(0.0005, noise), 6), "fitted": round(fitted, 6),
                          "residual": "", "benchmark_id": ""})
     return rows
