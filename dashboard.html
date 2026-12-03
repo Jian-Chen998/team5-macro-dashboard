@@ -92,18 +92,12 @@
 :root[data-look="terminal"] h1,:root[data-look="terminal"] .card h2{text-transform:uppercase;letter-spacing:.06em;font-size:15px;color:var(--chrome)}
 :root[data-look="terminal"] h1{font-size:18px}
 :root[data-look="terminal"] .card,:root[data-look="terminal"] .tile{border-radius:6px;box-shadow:inset 0 1px 0 rgba(125,211,252,.06)}
-:root[data-look="terminal"] .tile .v,:root[data-look="terminal"] td.num,:root[data-look="terminal"] .track .val,
+:root[data-look="terminal"] .tile .v,:root[data-look="terminal"] td.num,
 :root[data-look="terminal"] .tooltip .tv{font-family:Consolas,"SFMono-Regular",Menlo,monospace}
-:root[data-look="terminal"] .eyebrow,:root[data-look="terminal"] th,:root[data-look="terminal"] .cgroup{color:var(--chrome);opacity:.85}
+:root[data-look="terminal"] .eyebrow,:root[data-look="terminal"] th{color:var(--chrome);opacity:.85}
 :root[data-look="terminal"] button.on{background:var(--chrome);color:#05070a}
 /* The :not() selector outranks .chip, so the clock stays hidden outside the terminal view */
 :root:not([data-look="terminal"]) .clock{display:none}
-/* Bars grow from zero when the chart draws */
-.track .bar{transition:left .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1)}
-.track .val{transition:opacity .4s ease .5s}
-@media (prefers-reduced-motion: reduce){
-  .track .bar,.track .val{transition:none}
-}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 16px 56px}
@@ -141,30 +135,6 @@ input[type=file]{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--ink-2);margin:0 0 12px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
 
-/* Diverging chart: one shared -3..+3 axis for all eight signals */
-.chart{--labelw:250px}
-.cgroup{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px;padding-left:2px}
-.crow{display:grid;grid-template-columns:var(--labelw) 1fr;align-items:center;min-height:40px;border-radius:8px;outline:none}
-.crow:hover,.crow:focus-visible{background:var(--mid-band)}
-.clabel{padding:4px 12px 4px 4px;font-weight:600;font-size:13px}
-.clabel small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-.track{position:relative;height:28px;margin:0 46px}
-.track .band{position:absolute;top:0;bottom:0}
-.band.low{left:0;width:25%;background:var(--low-band)}
-.band.high{right:0;width:25%;background:var(--high-band)}
-.track .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}
-.track .zero{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:var(--axis)}
-.track .bar{position:absolute;top:9px;height:10px}
-.bar.pos{border-radius:0 4px 4px 0} .bar.neg{border-radius:4px 0 0 4px}
-.bar.comp{background:var(--low)} .bar.exh{background:var(--high)} .bar.mid{background:var(--mid)}
-.bar.test{opacity:.45}
-.track .val{position:absolute;top:4px;font-size:12px;font-weight:650;white-space:nowrap}
-.track .none{position:absolute;left:50%;top:5px;transform:translateX(-50%);font-size:12px;color:var(--muted);background:var(--surface);padding:0 6px}
-.axisrow{display:grid;grid-template-columns:var(--labelw) 1fr;margin-top:4px}
-.axis{position:relative;height:18px;margin:0 46px;font-size:11px;color:var(--muted)}
-.axis span{position:absolute;transform:translateX(-50%)}
-.zonenames{position:relative;height:16px;margin:0 46px;font-size:11px;color:var(--muted)}
-.zonenames span{position:absolute;top:0}
 .tooltip{position:fixed;z-index:10;pointer-events:none;background:var(--raised);border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12);font-size:12px;max-width:300px;display:none}
 .tooltip .tv{font-size:18px;font-weight:650}
 .tooltip .tn{color:var(--ink-2)}
@@ -184,17 +154,12 @@ td.meaning{min-width:240px}
 .small.mtd{white-space:nowrap;font-style:italic}
 .small.asof{white-space:nowrap}
 /* What changed since last month */
-.moves{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.moves li{display:grid;grid-template-columns:minmax(180px,260px) 1fr;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13px}
-.moves li:last-child{border-bottom:0}
-.moves .mv{font-variant-numeric:tabular-nums;color:var(--ink-2)}
-@media (max-width:760px){ .moves li{grid-template-columns:1fr;gap:2px} }
-/* History heatmap: diverging blue <-> orange around a neutral midpoint, as in the main chart */
+/* Over time heatmap: diverging blue <-> orange around a neutral midpoint, like the Snapshot cells */
 .heatctl{margin:0 0 10px}
 .heatlegend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin:0 0 10px}
 .heatlegend i{display:inline-block;width:160px;height:10px;border-radius:3px;border:1px solid var(--border)}
 .heat{position:relative;overflow:hidden}
-.heat svg{display:block}
+.heat svg{display:block;max-width:100%;height:auto}
 .heat text{font-size:11px;fill:var(--ink-2)}
 .heat .hl{font-size:12px;fill:var(--ink)}
 .heat .grp{font-size:10.5px;font-weight:650;letter-spacing:.08em;fill:var(--muted)}
@@ -219,8 +184,6 @@ body.details th.detail, body.details td.detail{display:table-cell}
 .lc-lede{margin:2px 0 10px;font-size:13px;line-height:1.5;color:var(--ink-2);max-width:880px}
 table.lctab{min-width:760px}
 table.lctab td{white-space:nowrap}
-.joint{font-size:13px;color:var(--ink-2);margin:12px 0 0;padding-top:12px;border-top:1px solid var(--grid)}
-.joint b{color:var(--ink)}
 select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px 8px}
 
 /* Allocation weights: reference vs suggested, paired thin bars */
@@ -234,21 +197,10 @@ select{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);bo
 @media (max-width:760px){
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card{padding:16px 14px}
-  .crow,.axisrow{grid-template-columns:1fr}
-  .axisrow > div:first-child{display:none}
-  .clabel{padding:6px 4px 0}
-  .track,.axis,.zonenames{margin:0 38px}
-  .zonenames{display:none}
   .wrow{grid-template-columns:110px 1fr}
 }
-.track .none{white-space:nowrap}
 
 /* Interactions: cutoff slider, signal history, scenario picker, fund compare */
-.chart{--bandw:25%}
-.band.low,.band.high{width:var(--bandw)}
-.crow{cursor:pointer}
-.crow.sel{background:var(--mid-band);box-shadow:inset 3px 0 0 var(--ink-2)}
-.noanim .bar,.noanim .val{transition:none!important}
 .cutctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;font-size:13px;color:var(--ink-2)}
 .cutctl input[type=range]{width:200px;accent-color:var(--ink)}
 :root[data-look="terminal"] .cutctl input[type=range]{accent-color:var(--chrome)}
@@ -291,7 +243,7 @@ input.pick{width:16px;height:16px;cursor:pointer;accent-color:var(--ink)}
 
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"cv11","ss01";
   -webkit-font-smoothing:antialiased;letter-spacing:-.003em}
-td.num,th.num,.tile .v,.track .val,.tooltip .tv,.wbar,.mcell{font-variant-numeric:tabular-nums}
+td.num,th.num,.tile .v,.tooltip .tv,.wbar,.mcell{font-variant-numeric:tabular-nums}
 
 /* Masthead: full-width navy band with a faint grid, cards overlap its lower edge */
 .mast{position:relative;overflow:hidden;color:#fff;
@@ -342,7 +294,6 @@ th{background:var(--mid-band);border-bottom:1px solid var(--border);color:var(--
 th:first-child{border-top-left-radius:8px} th:last-child{border-top-right-radius:8px}
 tbody tr:not(.grouprow):hover td{background:var(--mid-band)}
 td{border-bottom:1px solid var(--grid)}
-.crow{border-radius:10px;transition:background .15s ease}
 
 /* Dark and terminal: masthead goes deep, cards drop their shadows */
 @media (prefers-color-scheme: dark){
@@ -368,16 +319,8 @@ td{border-bottom:1px solid var(--grid)}
 
 /* ===== Two alert levels (Ron, 20 Nov 2026): Watch beyond ±1, Alert beyond ±1.5 =====
    Alert: solid color. Watch: outlined with a light fill. Normal: gray. A text label always goes with the color. */
-.band.wlow,.band.whigh{width:8.3333%}
-.band.wlow{left:25%;background:var(--low-band-w)}
-.band.whigh{right:25%;background:var(--high-band-w)}
-.bar.wlow{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
-.bar.whigh{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
 .reading.wlow i{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
 .reading.whigh i{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
-.legend i.sw.comp{background:var(--low)} .legend i.sw.exh{background:var(--high)} .legend i.sw.mid{background:var(--mid)}
-.legend i.sw.wlow{background:var(--low-band-s);box-shadow:inset 0 0 0 1.5px var(--low)}
-.legend i.sw.whigh{background:var(--high-band-s);box-shadow:inset 0 0 0 1.5px var(--high)}
 .levelnote{font-size:12.5px;color:var(--ink-2);margin:-6px 0 12px}
 /* ===== Editorial layout (30 Nov 2026): a light page, the question and a key chart on top, then the details ===== */
 /* Accents in First Bank's colors: navy for labels, links and buttons; red for the question mark and the periods */
@@ -413,8 +356,6 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .hero .lead .tk{display:block}
 .hero .lead .tk + .tk{margin-top:6px}
 .hero .lead .tk-when{display:block;margin:0 0 8px;font:500 12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.kc-link a{color:var(--link);font-weight:650;text-decoration:none}
-.kc-link a:hover{text-decoration:underline}
 /* Credits and data stamp under the answer: a label column and a value column, like a memo header */
 .meta{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:7px 20px;margin:0;padding-top:14px;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:var(--ink-2)}
 .meta dt{margin:0;font:600 10.5px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -435,7 +376,6 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .kc-plot .lab{font-size:12.5px;font-weight:700;fill:var(--ink)}
 .keycard h2{margin:12px 0 6px;font-size:19px;font-weight:750;letter-spacing:-.02em;line-height:1.22}
 .kc-text{margin:0 0 12px;font-size:14.5px;line-height:1.55;color:var(--ink-2)}
-.kc-link{margin:0;font-size:14.5px}
 /* Status text colors: darker than the data colors so words stay readable */
 :root{ --low-ink:#0a5bb5; --high-ink:#b4440e; }
 @media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --low-ink:#79b8ff; --high-ink:#ffa657; } }
@@ -477,28 +417,16 @@ button.on,.seg button.on{background:var(--btn);border-color:var(--btn);color:#ff
 .dk-tag.t-whigh{box-shadow:inset 0 0 0 1px var(--high);color:var(--high-ink)}
 .dk-arrow{font-size:18px;color:var(--muted)}
 .dk-cell:hover .dk-arrow{color:var(--kicker)}
-/* Latest changes: one card per signal that moved most, with its own small chart */
-.letters{margin:0 0 40px}
-.lt-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
-.lt-title{margin:0;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
-.lt-title .dot{color:var(--qm)}
-.lt-lede{margin:10px 0 18px;max-width:780px;font-size:17px;line-height:1.55;color:var(--ink-2)}
-.lt-list{display:grid;gap:14px}
-.lt-card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 28px;align-items:stretch;padding:22px 26px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
-.lt-body{display:flex;flex-direction:column;min-width:0}
-.lt-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
-.lt-tag{padding:3px 9px;border-radius:3px;background:#e6edf6;color:#0b2545;font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase}
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) .lt-tag{background:rgba(169,193,230,.16);color:#a9c1e6} }
-:root[data-theme="dark"] .lt-tag, :root[data-look="terminal"] .lt-tag{background:rgba(169,193,230,.16);color:#a9c1e6}
-.lt-date{font:400 13px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.lt-h{margin:0 0 10px;font-size:23px;font-weight:750;letter-spacing:-.015em;line-height:1.25;color:var(--ink)}
-.lt-sum{margin:0 0 14px;font-size:16px;line-height:1.6;color:var(--ink-2)}
-.lt-link{margin-top:auto;font-weight:650;color:var(--link);text-decoration:none}
-.lt-link:hover{text-decoration:underline}
-.lt-chart{min-height:150px;padding:8px;background:var(--page);border:1px solid var(--border);border-radius:6px}
-.lt-chart svg{display:block;width:100%;height:auto}
-.lt-chart text{font-size:11px;fill:var(--muted)}
-.lt-chart .lab{font-size:12px;font-weight:700;fill:var(--ink)}
+/* The snapshot has two views: Now (the cells, with one history open under them) and Over time (the heatmap) */
+.dk-note{flex-basis:100%}
+.dk-view{align-self:center}
+.dk-chg{min-height:1.3em;margin-top:8px;font:400 11.5px/1.3 var(--mono);color:var(--muted)}
+.dk-chg.big{font-weight:700;color:var(--ink)}
+.dk-cell.sel{background:var(--mid-band);box-shadow:inset 0 -3px 0 var(--ink)}
+.dk-hist{padding:4px 24px 22px;border-top:1px solid var(--border)}
+.dk-hist .history{margin:0;padding-top:16px;border-top:0}
+.dk-over{padding:16px 24px 22px}
+.dk-over .lede{max-width:900px;margin:0 0 14px;font-size:13px;color:var(--ink-2)}
 /* Section headings in the same voice: larger, with a green period */
 .card h2{font-size:22px}
 .card h2::after{content:".";color:var(--qm);margin-left:-10px}
@@ -539,35 +467,8 @@ html{scroll-padding-top:60px}
 .zb-ticks{position:relative;height:14px;margin-top:6px;font:400 10.5px/1 var(--mono);color:var(--muted)}
 .zb-ticks span{position:absolute;transform:translateX(-50%)}
 .zb-names{display:flex;justify-content:space-between;margin-top:2px;font-size:11px;color:var(--muted)}
-/* The eight signals, scored */
-table.scored td{vertical-align:middle}
-table.scored tr.srow{cursor:pointer}
-table.scored .s-now{min-width:230px;font-size:13px;color:var(--ink-2)}
-table.scored .s-score{font-size:18px;font-weight:750}
-table.scored .s-score.z-comp,table.scored .s-score.z-wlow{color:var(--low-ink)}
-table.scored .s-score.z-exh,table.scored .s-score.z-whigh{color:var(--high-ink)}
-table.scored .s-score .small{font-size:11.5px;font-weight:600;color:inherit}
-table.scored .spark svg{display:block}
-table.scored .s-link{font-weight:600;color:var(--ink);text-decoration:none}
-table.scored .s-link:hover{text-decoration:underline}
-.s-link:focus-visible,.dk-cell:focus-visible,.lt-link:focus-visible,.sn-links a:focus-visible{outline:2px solid var(--kicker);outline-offset:2px;border-radius:2px}
+.dk-cell:focus-visible,.sn-links a:focus-visible{outline:2px solid var(--kicker);outline-offset:2px;border-radius:2px}
 [data-tip]{cursor:help}
-/* On phones the scored table becomes one card per signal, with no sideways scrolling */
-@media (max-width:760px){
-  table.scored{min-width:0}
-  table.scored thead{display:none}
-  table.scored,table.scored tbody,table.scored tr,table.scored td{display:block;width:100%}
-  table.scored tr.grouprow td{padding:16px 2px 6px}
-  table.scored tr.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 2px;border-bottom:1px solid var(--grid)}
-  table.scored tr.srow td{padding:0;border:0;background:none}
-  table.scored td.eng{grid-column:1;grid-row:1}
-  table.scored td.s-score{grid-column:2;grid-row:1;text-align:right}
-  table.scored td.s-now{grid-column:1/-1;min-width:0}
-  table.scored td.s-chg{grid-column:1;text-align:left}
-  table.scored td.spark{grid-column:2}
-  table.scored td.s-bar{grid-column:1/-1}
-  table.scored .zbar{width:100%}
-}
 /* Signal history with a side card */
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}
 .gcard{position:sticky;top:64px;padding:16px 18px;border:1px solid var(--ink);background:var(--surface)}
@@ -582,6 +483,7 @@ table.scored .s-link:hover{text-decoration:underline}
 .gc-v{margin:0;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
 .gc-d{margin:2px 0 0;font-size:12px}
 .gc-text{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.gc-now{margin:8px 0 14px;font-size:13px;line-height:1.45;text-align:center;color:var(--ink-2)}
 .gc-sp{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--border)}
 .gc-spv{margin:0;font-size:13px;line-height:1.45;color:var(--ink-2)}
 .gc-spv b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -634,11 +536,14 @@ details.more > summary::-webkit-details-marker{display:none}
 details.more > summary::after{content:" \2193"}
 details.more[open] > summary::after{content:" \2191"}
 details.more[open] > summary{margin-bottom:12px}
-.lt-none{margin:0;padding:16px 18px;border:1px dashed var(--border);border-radius:8px;color:var(--ink-2)}
 /* Flatter cards; section numbers in the same mono type */
 .card{box-shadow:none;border-radius:6px}
 .card h2{font-size:20px;font-weight:750;letter-spacing:-.018em}
 .card h2::before{font-family:var(--mono);font-weight:600;color:var(--kicker);border:0;padding:0;letter-spacing:.08em}
+/* The number sits in the text line, so a heading that wraps keeps its period after the last word */
+.card h2{display:block;padding-left:26px;text-indent:-26px}
+.card h2::before{display:inline-block;width:16px;margin-right:10px;text-indent:0;vertical-align:middle}
+.card h2::after{margin-left:0}
 .eyebrow{font-family:var(--mono);letter-spacing:.14em}
 /* What this page can and cannot tell you */
 .limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
@@ -649,11 +554,11 @@ details.more[open] > summary{margin-bottom:12px}
   .dk-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dk-cell:nth-child(3){border-left:0} .dk-cell:nth-child(n+3){border-top:1px solid var(--border)}
 }
-@media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px}
-  .lt-card{grid-template-columns:1fr;padding:18px} }
+@media (max-width:760px){ .limits{grid-template-columns:1fr} .topbar .logos{padding:4px 8px} .topbar .lg-fb{width:32px} .topbar .lg-wu{width:88px} .wrap{padding-top:24px} }
 @media (max-width:520px){ .dk-cells{grid-template-columns:1fr} .dk-cell{border-left:0} .dk-cell + .dk-cell{border-top:1px solid var(--border)} .dk-when:empty{display:none}
-  .dk-top,.dk-rowhead,.dk-cell{padding-left:16px;padding-right:16px} }
-@media print{ .keycard,.deskbox,.lt-card{break-inside:avoid} }
+  .dk-top,.dk-rowhead,.dk-cell,.dk-hist,.dk-over{padding-left:16px;padding-right:16px} .dk-chg:empty{display:none} }
+/* On paper both views print: the cells, the open history and the heatmap */
+@media print{ .keycard,#tiles{break-inside:avoid} #deskNow[hidden],.dk-over[hidden]{display:block!important} .dk-over{border-top:1px solid var(--border)} #history .hhead{break-after:avoid} }
 </style>
 </head>
 <body>
@@ -675,7 +580,7 @@ details.more[open] > summary{margin-bottom:12px}
   <div class="secnav-in">
     <a href="#top" class="sn-home">Summary</a>
     <div class="sn-links">
-      <a href="#desk">Snapshot</a><a href="#chartCard">History</a><a href="#scored">Table</a><a href="#movesCard">Big moves</a><a href="#heatCard">Heatmap</a><a href="#limitsCard">Limits</a><a href="#faqCard">FAQ</a><a href="#allocCard">Allocation &amp; funds</a><a href="#methodCard">Method</a>
+      <a href="#desk">Snapshot</a><a href="#limitsCard">Limits</a><a href="#faqCard">FAQ</a><a href="#allocCard">Allocation &amp; funds</a><a href="#methodCard">Method</a>
     </div>
     <span class="sn-stat" id="navStat"></span>
   </div>
@@ -703,7 +608,6 @@ details.more[open] > summary{margin-bottom:12px}
       <div class="kc-plot" id="keyChart"></div>
       <h2 id="keyTitle">Pay for bond risk and pay for stock risk</h2>
       <p class="kc-text" id="keyText"></p>
-      <p class="kc-link noprint"><a href="#scaleMore">All eight signals on one scale &rarr;</a></p>
     </aside>
   </section>
 
@@ -711,53 +615,29 @@ details.more[open] > summary{margin-bottom:12px}
     <div class="deskbox frame">
       <div class="dk-top">
         <h2 class="dk-title" id="deskTitle">Snapshot: the latest score for each signal</h2>
-        <p class="dk-note">A score of 0 is normal for that signal. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5. Colors show how unusual a reading is, not whether to buy or sell.</p>
+        <span class="seg dk-view noprint" role="group" aria-label="View"><button type="button" data-dview="now" class="on" aria-pressed="true">Now</button><button type="button" data-dview="over" aria-pressed="false">Over time</button></span>
+        <p class="dk-note">A score of 0 is normal for that signal. Watch beyond &plusmn;1, Alert beyond &plusmn;1.5. Colors show how unusual a reading is, not whether to buy or sell.<span id="dkTap"> Tap a signal to see its history.</span></p>
       </div>
-      <div id="tiles"></div>
-    </div>
-  </section>
-
-  <section class="card" id="chartCard">
-    <h2>History: one signal over time</h2>
-    <div class="history" id="history"></div>
-    <details class="more" id="readMore">
-      <summary>How to read this chart</summary>
-      <p class="small">Light shading marks Watch and darker shading marks Alert.</p>
-      <p class="small">A past Alert period is a run of months with the score beyond &plusmn;1.5. A period that is still going, or that is cut off by the start of the data or a missing month (marked +), is listed but not counted, since its full length is unknown. Past periods do not say how long a reading will last.</p>
-    </details>
-    <details class="more" id="scaleMore">
-      <summary>All eight signals on one scale</summary>
-      <div class="legend" aria-label="Legend">
-        <span><i class="sw comp"></i>Alert: low (below &minus;1.5)</span>
-        <span><i class="sw wlow"></i>Watch: low (&minus;1.5 to &minus;1)</span>
-        <span><i class="sw mid"></i>Normal (&minus;1 to +1)</span>
-        <span><i class="sw whigh"></i>Watch: high (+1 to +1.5)</span>
-        <span><i class="sw exh"></i>Alert: high (above +1.5)</span>
+      <!-- Now: one cell per signal. A tapped signal's history opens under the cells. -->
+      <div id="deskNow">
+        <div id="tiles"></div>
+        <div class="dk-hist" id="chartCard" hidden>
+          <div class="history" id="history"></div>
+          <details class="more" id="readMore">
+            <summary>How to read this chart</summary>
+            <p class="small">Light shading marks Watch and darker shading marks Alert.</p>
+            <p class="small">A past Alert period is a run of months with the score beyond &plusmn;1.5. A period that is still going, or that is cut off by the start of the data or a missing month (marked +), is listed but not counted, since its full length is unknown. Past periods do not say how long a reading will last.</p>
+          </details>
+        </div>
       </div>
-      <div class="chart" id="chart"></div>
-      <div class="joint" id="joint"></div>
-    </details>
-  </section>
-
-  <section class="card" id="scored">
-    <h2>Table: all eight signals</h2>
-    <div class="tablewrap" id="scoredTable"></div>
-  </section>
-
-  <section class="letters" id="movesCard" hidden aria-labelledby="movesTitle">
-    <div class="lt-head">
-      <h2 class="lt-title" id="movesTitle">Big moves last month<span class="dot">.</span></h2>
+      <!-- Over time: every signal month by month, in the same order as the cells. -->
+      <div class="dk-over" id="heatCard" hidden>
+        <p class="lede">Each row is a signal and each column a month. Blue is low, orange is high, and darker means more unusual. Tap a cell to read it. The bottom row shows the memo's combined warning, a sign that capital may be misallocated: an unusually low VIX and unusually tight credit spreads in the same month. <b id="jointNow"></b></p>
+        <div class="heatctl noprint"><span class="seg" role="group" aria-label="Period" id="heatRange"></span></div>
+        <div class="heatlegend" aria-hidden="true"><span>&minus;3</span><i id="heatGrad"></i><span>+3</span><span class="small" style="display:inline;margin-left:10px">Blank: no data that month</span></div>
+        <div class="heat" id="heat"></div>
+      </div>
     </div>
-    <p class="lt-lede">Signals whose score moved by 0.5 or more since the month before, up to three.</p>
-    <div class="lt-list" id="moves"></div>
-  </section>
-
-  <section class="card" id="heatCard">
-    <h2>Heatmap: every signal, month by month</h2>
-    <p class="lede">Each row is a signal and each column a month. Blue is low, orange is high, and darker means more unusual. Tap a cell to read it. The bottom row shows the memo's combined warning: an unusually low VIX and unusually tight credit spreads in the same month.</p>
-    <div class="heatctl noprint"><span class="seg" role="group" aria-label="Period" id="heatRange"></span></div>
-    <div class="heatlegend" aria-hidden="true"><span>&minus;3</span><i id="heatGrad"></i><span>+3</span><span class="small" style="display:inline;margin-left:10px">Blank: no data that month</span></div>
-    <div class="heat" id="heat"></div>
   </section>
 
   <section class="card" id="limitsCard">
@@ -1137,7 +1017,6 @@ function render(){
   // Horizon cards: long-term and short-term, each signal with its level, its date and any lag.
   var vol = byId.volatility, cr = byId.credit;
   var jointReady = vol.z!==undefined && cr.z!==undefined && vol.status==='real' && cr.status==='real';
-  var jointOn = jointReady && vol.z < -ALERT && cr.z < -ALERT;
   // Signal desk: one row per holding period, one cell per signal. Each cell opens that signal's history.
   var HZN = {long:['Long-term', 'years'], short:['Short-term', 'weeks to months']};
   // One tag per cell gives the level and its side; the colored score gives the size.
@@ -1150,12 +1029,16 @@ function render(){
       var lag = has ? lagText(s.date, newest) : '';
       // A date only when the signal is behind the newest data; the others share the date in the answer above.
       var when = has && s.date && lag ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+' · '+lag : '';
+      // The score change since the month before. A move of 0.5 or more is marked, so small noise does not look like news.
+      var mv = has && s.status==='real' ? monthMove(s.e.id) : null, d = mv ? Math.round(mv.d*100)/100 : 0, big = !!mv && Math.abs(mv.d) >= 0.5;
+      var chg = mv ? (d > 0 ? '▲ ' : (d < 0 ? '▼ ' : ''))+zfmt(d)+' since '+MONTHS[+mv.from.month.slice(5,7)-1]+(big ? ' · big move' : '') : '';
       var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') : '';
       return '<a class="dk-cell z-'+zn+'" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
         '<span class="dk-head"><span class="dk-name">'+esc(SHORT[s.e.id])+'</span><span class="dk-when">'+esc(when)+'</span></span>'+
         '<span class="dk-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</span>'+
         (has ? '' : '<span class="dk-label">No data yet</span>')+
-        '<span class="dk-foot">'+(has ? '<span class="dk-tag t-'+zn+'">'+TAG[zn]+'</span>' : '<span></span>')+'<span class="dk-arrow" aria-hidden="true">&rarr;</span></span></a>';
+        '<span class="dk-foot">'+(has ? '<span class="dk-tag t-'+zn+'">'+TAG[zn]+'</span>' : '<span></span>')+'<span class="dk-arrow" aria-hidden="true">&rarr;</span></span>'+
+        '<span class="dk-chg'+(big ? ' big' : '')+'">'+esc(chg)+'</span></a>';
     }).join('');
     return '<div class="dk-row"><p class="dk-rowhead"><span>'+HZN[g][0]+' &middot; '+HZN[g][1]+'</span><span>'+
       levelCounts(cnt).join(' &middot; ')+'</span></p><div class="dk-cells">'+cells+'</div></div>';
@@ -1175,27 +1058,19 @@ function render(){
     : 'Waiting for data on these two signals.';
   drawKey();
 
-  renderChart(st);
   if(!histUser){
     var firstAlert = st.filter(function(s){ return s.status==='real' && s.z!==undefined && level(s.z)==='alert'; })[0];
     histId = firstAlert ? firstAlert.e.id : null;
   }
   renderHistory();
   renderTable(st);
-  renderScored(st);
-  renderMoves(st);
   drawHeat();
   renderMethod();
   renderLogCheck();
 
-  var j = document.getElementById('joint');
-  if(vol.z!==undefined && cr.z!==undefined){
-    j.innerHTML = '<b>Combined warning (calm markets and tight credit): '+(vol.z < -CUT && cr.z < -CUT ? 'on' : 'off')+'.</b> '+
-      'The memo treats unusually low VIX together with unusually tight credit spreads as a warning that capital may be misallocated.'+
-      (jointReady?'':' This uses test or placeholder data, so it is not a real signal.');
-  } else {
-    j.innerHTML = '<b>Combined warning (calm markets and tight credit): waiting for data.</b> The memo treats unusually low VIX together with unusually tight credit spreads as a warning sign; it needs both signals.';
-  }
+  // The memo's combined warning today, at the end of the Over time text.
+  document.getElementById('jointNow').textContent = vol.z===undefined || cr.z===undefined ? 'Now: waiting for data.' :
+    'Now: '+(vol.z < -CUT && cr.z < -CUT ? 'on' : 'off')+'.'+(jointReady ? '' : ' Test data, not a real signal.');
   renderAllocation();
   renderFunds();
 }
@@ -1203,100 +1078,8 @@ function tile(label, value, note){
   return '<div class="tile"><p class="eyebrow">'+label+'</p><p class="v">'+value+'</p><p class="n">'+note+'</p></div>';
 }
 
-function pos(z){ return (Math.max(-3, Math.min(3, z)) + 3) / 6 * 100; }
-function renderChart(st){
-  var h = '';
-  Object.keys(GROUPS).forEach(function(g){
-    h += '<div class="cgroup">'+GROUPS[g]+'</div>';
-    st.forEach(function(s, i){
-      if(s.e.group!==g) return;
-      var has = s.z!==undefined, inner = '<span class="band low"></span><span class="band wlow"></span><span class="band whigh"></span><span class="band high"></span>';
-      for(var k=0;k<=6;k++) if(k!==3) inner += '<span class="gl" style="left:'+(k/6*100)+'%"></span>';
-      inner += '<span class="zero"></span>';
-      if(has){
-        var p = pos(s.z), zn = zone(s.z), test = s.status!=='real' ? ' test' : '';
-        var label = zfmt(s.z) + (s.status!=='real' ? ' TEST' : '');
-        // Bars start at zero and grow to their value (see growBars).
-        if(s.z >= 0){
-          inner += '<span class="bar pos '+zn+test+'" style="left:50%;width:0" data-l="50" data-w="'+(p-50)+'"></span>'+
-                   '<span class="val" style="left:calc('+p+'% + 6px);opacity:0">'+label+'</span>';
-        } else {
-          inner += '<span class="bar neg '+zn+test+'" style="left:50%;width:0" data-l="'+p+'" data-w="'+(50-p)+'"></span>'+
-                   '<span class="val" style="right:calc('+(100-p)+'% + 6px);opacity:0">'+label+'</span>';
-        }
-      } else {
-        inner += '<span class="none">No data yet</span>';
-      }
-      h += '<div class="crow" tabindex="0" role="button" aria-expanded="false" data-i="'+i+'" aria-label="'+esc(s.e.name+': '+(has?'score '+zfmt(s.z)+', '+zoneLabel(s.z):'no data yet')+'. Press Enter for its history.')+'">'+
-           '<div class="clabel">'+s.e.name+'<small>'+s.e.what+'</small></div><div class="track">'+inner+'</div></div>';
-    });
-  });
-  var ax = '';
-  for(var k=-3;k<=3;k++) ax += '<span style="left:'+((k+3)/6*100)+'%">'+(k>0?'+':(k<0?'−':''))+Math.abs(k)+'</span>';
-  h += '<div class="axisrow"><div></div><div class="axis">'+ax+'</div></div>'+
-       '<div class="axisrow"><div></div><div class="zonenames"><span style="left:0">Alert</span><span style="left:29.17%;transform:translateX(-50%)">Watch</span>'+
-       '<span style="left:50%;transform:translateX(-50%)">Normal</span><span style="left:70.83%;transform:translateX(-50%)">Watch</span><span style="right:0">Alert</span></div></div>';
-  var el = document.getElementById('chart');
-  el.innerHTML = h;
-  growBars(el);
-  Array.prototype.forEach.call(el.querySelectorAll('.crow'), function(r){
-    var s = st[+r.getAttribute('data-i')];
-    var show = function(x, y){ showTip(s, x, y); };
-    var toggle = function(){
-      histId = histId===s.e.id ? null : s.e.id; histUser = true; writeState();
-      hideTip(); renderHistory();
-      if(histId) document.getElementById('history').scrollIntoView({block:'nearest', behavior: REDUCED ? 'auto' : 'smooth'});
-    };
-    r.addEventListener('pointermove', function(ev){ show(ev.clientX, ev.clientY); });
-    r.addEventListener('pointerleave', hideTip);
-    r.addEventListener('focus', function(){ var b = r.getBoundingClientRect(); show(b.left + b.width*0.6, b.top + b.height); });
-    r.addEventListener('blur', hideTip);
-    r.addEventListener('click', toggle);
-    r.addEventListener('keydown', function(ev){ if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); toggle(); } });
-  });
-}
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function growBars(el){
-  var go = function(){
-    Array.prototype.forEach.call(el.querySelectorAll('.bar'), function(b){ b.style.left = b.getAttribute('data-l')+'%'; b.style.width = b.getAttribute('data-w')+'%'; });
-    Array.prototype.forEach.call(el.querySelectorAll('.val'), function(v){ v.style.opacity = 1; });
-  };
-  // Force a layout at width 0, then set the final width so the CSS transition runs.
-  // No requestAnimationFrame: browsers pause it in background tabs, which would leave bars at zero.
-  // While the cutoff slider moves, skip the transition so the bars follow the slider directly.
-  if(!animate){ el.classList.add('noanim'); go(); void el.offsetWidth; el.classList.remove('noanim'); return; }
-  if(!REDUCED) void el.offsetWidth;
-  go();
-}
-// Summary numbers count up from zero.
-function countUp(root){
-  Array.prototype.forEach.call(root.querySelectorAll('.cnt'), function(span){
-    var n = +span.getAttribute('data-n');
-    if(REDUCED || !n || !animate){ span.textContent = String(n); return; }
-    // Timed steps rather than requestAnimationFrame, and the final value is always written last,
-    // so a paused or throttled tab can never leave a wrong number on screen.
-    var t0 = Date.now();
-    var step = function(){
-      var k = Math.min(1, (Date.now() - t0) / 600);
-      span.textContent = String(k < 1 ? Math.round(n * (1 - Math.pow(1 - k, 3))) : n);
-      if(k < 1) setTimeout(step, 30);
-    };
-    step();
-  });
-}
 // Tooltip text is set with textContent: values can come from loaded CSV files.
-function showTip(s, x, y){
-  var lines = [];
-  if(s.z===undefined){ lines = [['tv','No data yet'], ['tn', s.e.name]]; }
-  else {
-    lines = [['tv', zfmt(s.z)], ['tn', s.e.name + ' · ' + zoneLabel(s.z)],
-             ['', 'Today: ' + fmtLevel(s.lv, s.unit) + (s.date ? ' (' + prettyDate(s.date) + ')' : '')],
-             ['gap', meaning(s.e, s.z)]];
-    if(s.status!=='real') lines.push(['tn', 'Test or placeholder data, not a real reading.']);
-  }
-  lines.push(['tn gap', 'Click to see its history.']);
-  tipLines(lines, x, y);
-}
 function tipLines(lines, x, y){
   var tip = document.getElementById('tip'); tip.innerHTML = '';
   lines.forEach(function(l){
@@ -1442,59 +1225,9 @@ function renderTable(st){
   document.getElementById('groups').innerHTML = html + '</tbody></table>';
 }
 
-// ---------- What changed since last month ----------
-function renderMoves(st){
-  // Only moves of 0.5 or more make a card, so small month-to-month noise does not look like news.
-  var all = st.filter(function(s){ return s.status==='real' && s.z!==undefined; })
-    .map(function(s){ return {s:s, mv:monthMove(s.e.id)}; })
-    .filter(function(x){ return x.mv; });
-  var items = all.filter(function(x){ return Math.abs(x.mv.d) >= 0.5; })
-    .sort(function(a, b){ return Math.abs(b.mv.d) - Math.abs(a.mv.d); }).slice(0, 3);
-  var card = document.getElementById('movesCard');
-  card.hidden = !all.length;
-  // One card per signal, like a short note: tag, month, headline, summary, link and a small chart.
-  document.getElementById('moves').innerHTML = items.map(function(x){
-    var a = x.mv.from, b = x.mv.to, za = zone(a.v), zb = zone(b.v);
-    var when = function(p){ return monthName(p.month)+(p.full ? '' : ' so far'); };
-    // The headline gives the move; the summary gives the level now and, on Alert, what it means.
-    var more = level(b.v)==='alert' ? ' '+firstSentence(meaning(x.s.e, b.v)) : '';
-    return '<article class="lt-card"><div class="lt-body">'+
-      '<p class="lt-meta"><span class="lt-tag">'+(x.s.e.group==='long' ? 'Long-term' : 'Short-term')+'</span><span class="lt-date">'+esc(when(b))+'</span></p>'+
-      '<h3 class="lt-h">'+esc(x.s.e.name)+(x.mv.d > 0 ? ' rose' : ' fell')+' from '+zfmt(a.v)+' to '+zfmt(b.v)+'</h3>'+
-      '<p class="lt-sum">'+(za!==zb ? 'Now ' : 'Still ')+(level(b.v)==='normal' ? 'normal' : 'on '+esc(zoneLabel(b.v)))+'.'+esc(more)+'</p>'+
-      '<a class="lt-link" href="?signal='+x.s.e.id+'#chartCard" data-open="'+x.s.e.id+'">See its history &rarr;</a></div>'+
-      '<div class="lt-chart" data-spark="'+x.s.e.id+'"></div></article>';
-  }).join('') || '<p class="lt-none">No signal\'s score moved by 0.5 or more since last month.</p>';
-  drawSparks();
-}
-// A small score chart for one signal: the last 24 months, with the Watch and Alert bands.
-function drawSpark(el, id){
-  var pts = monthlyZ(id).slice(-24);
-  if(pts.length < 2){ el.innerHTML = ''; return; }
-  var W = Math.max(240, Math.round(el.clientWidth - 16 || 360)), H = 150, ml = 8, mr = 52, mt = 10, mb = 20, pw = W - ml - mr, ph = H - mt - mb, m = 3;
-  pts.forEach(function(p){ m = Math.max(m, Math.ceil(Math.abs(p.v))); });
-  var i0 = monthIndex(pts[0].month), i1 = monthIndex(pts[pts.length-1].month);
-  var X = function(i){ return ml + (i - i0) / Math.max(1, i1 - i0) * pw; }, Y = function(v){ return mt + (m - v) / (2*m) * ph; };
-  var s = '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(SHORT[id]+' score over the last '+pts.length+' months')+'">'+
-    '<rect x="'+ml+'" y="'+Y(m)+'" width="'+pw+'" height="'+(Y(ALERT)-Y(m))+'" style="fill:var(--high-band)"/>'+
-    '<rect x="'+ml+'" y="'+Y(ALERT)+'" width="'+pw+'" height="'+(Y(WATCH)-Y(ALERT))+'" style="fill:var(--high-band-w)"/>'+
-    '<rect x="'+ml+'" y="'+Y(-WATCH)+'" width="'+pw+'" height="'+(Y(-ALERT)-Y(-WATCH))+'" style="fill:var(--low-band-w)"/>'+
-    '<rect x="'+ml+'" y="'+Y(-ALERT)+'" width="'+pw+'" height="'+(Y(-m)-Y(-ALERT))+'" style="fill:var(--low-band)"/>'+
-    '<line x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--axis)"/>'+
-    '<path d="'+pts.map(function(p, j){ return (j ? 'L' : 'M')+X(monthIndex(p.month)).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+
-    '" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>';
-  var last = pts[pts.length-1], lx = X(i1), ly = Y(last.v);
-  s += '<circle cx="'+lx+'" cy="'+ly+'" r="4" style="fill:'+(last.full ? 'var(--ink)' : 'var(--surface)')+';stroke:var(--ink);stroke-width:2"/>'+
-       '<text class="lab" x="'+(lx+8)+'" y="'+(Math.max(mt+10, Math.min(mt+ph-4, ly))+4)+'">'+zfmt(last.v)+'</text>'+
-       '<text x="'+ml+'" y="'+(H-5)+'">'+esc(monthName(pts[0].month))+'</text>'+
-       '<text x="'+(ml+pw)+'" y="'+(H-5)+'" text-anchor="end">'+esc(monthName(last.month))+(last.full ? '' : ' so far')+'</text></svg>';
-  el.innerHTML = s;
-}
-function drawSparks(){
-  Array.prototype.forEach.call(document.querySelectorAll('#moves [data-spark]'), function(el){ drawSpark(el, el.getAttribute('data-spark')); });
-}
-// Desk cells and "See its history" links open that signal's history under the chart.
+// A tapped cell opens that signal's history under the cells, in the Now view.
 function openHistory(id){
+  setDeskView('now');
   histId = id; histUser = true; renderHistory(); writeState();
   var h = document.getElementById('chartCard');
   if(h) h.scrollIntoView({block:'start', behavior: REDUCED ? 'auto' : 'smooth'});
@@ -1527,6 +1260,24 @@ document.addEventListener('toggle', function(ev){
 // Print everything, folded sections included.
 window.addEventListener('beforeprint', function(){
   Array.prototype.forEach.call(document.querySelectorAll('details.fold, details.more'), function(d){ d.open = true; });
+});
+
+// The snapshot shows the signals now (the cells and one history) or over time (the heatmap).
+var deskView = 'now';
+function setDeskView(v){
+  if(v===deskView) return;
+  deskView = v;
+  document.getElementById('deskNow').hidden = v!=='now';
+  document.getElementById('heatCard').hidden = v!=='over';
+  document.getElementById('dkTap').hidden = v!=='now';   // Over time has its own "Tap a cell" line
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dview]'), function(b){
+    var on = b.getAttribute('data-dview')===v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
+  // A chart drawn while its view was hidden has no width yet; draw the shown one again.
+  if(v==='over') drawHeat(); else if(histId) drawHistory();
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-dview]'), function(b){
+  b.addEventListener('click', function(){ setDeskView(b.getAttribute('data-dview')); });
 });
 
 // ---------- Shareable links: the address keeps the chosen signal and periods ----------
@@ -1609,12 +1360,12 @@ function gaugeCard(e){
     '<p class="gc-score z-'+zn+'">'+zfmt(s.z)+'</p>'+
     '<p class="gc-zone z-'+zn+'">'+esc(zoneLabel(s.z))+'</p>'+
     (level(s.z)==='alert' ? '' : '<p class="gc-streak">'+(run > 1 ? esc(zoneLabel(s.z))+' for '+run+' months in a row' : 'New this month')+'</p>')+
+    (s.lv!==undefined && NOWTXT[e.id] ? '<p class="gc-now">'+esc(NOWTXT[e.id](s.lv))+'</p>' : '')+
     zoneBar(s.z, true)+
     '<div class="gc-cmps">'+cmp('Month before', prev)+cmp('A year earlier', yrAgo)+'</div>'+
     '<p class="gc-text">'+esc(firstSentence(meaning(e, s.z)))+'</p></aside>';
 }
-// ---------- The eight signals, scored: one row each ----------
-// "Right now": what the reading is, in words, from its level.
+// The reading in words, from its level, for the side card next to a signal's history.
 var NOWTXT = {
   erp:          function(v){ return 'Earnings yield minus 10-year yield: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
   real_rate:    function(v){ return '10-year yield minus inflation: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
@@ -1625,45 +1376,6 @@ var NOWTXT = {
   yield_curve:  function(v){ return '10-year minus 2-year yield: '+sign(v)+(Math.abs(v)*100).toFixed(2)+' points'; },
   credit:       function(v){ return 'Baa yield minus 10-year yield: '+(v*100).toFixed(2)+' points'; }
 };
-// A small line of the last 12 months of scores, with the newest point marked.
-function miniSpark(id){
-  var pts = monthlyZ(id).slice(-13);
-  if(pts.length < 2) return '';
-  var W = 120, H = 32, m = 3;
-  pts.forEach(function(p){ m = Math.max(m, Math.ceil(Math.abs(p.v))); });
-  var X = function(j){ return 3 + j / (pts.length-1) * (W - 10); }, Y = function(v){ return 3 + (m - v) / (2*m) * (H - 6); };
-  var last = pts[pts.length-1], col = {comp:'var(--low-ink)', wlow:'var(--low-ink)', mid:'var(--ink-2)', whigh:'var(--high-ink)', exh:'var(--high-ink)'}[zone(last.v)];
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">'+
-    '<line x1="3" x2="'+(W-7)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--grid)"/>'+
-    '<path d="'+pts.map(function(p, j){ return (j ? 'L' : 'M')+X(j).toFixed(1)+' '+Y(p.v).toFixed(1); }).join('')+'" style="fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round"/>'+
-    '<circle cx="'+X(pts.length-1)+'" cy="'+Y(last.v)+'" r="3" style="fill:'+(last.full ? col : 'var(--surface)')+';stroke:'+col+';stroke-width:1.5"/>'+
-    // One invisible strip per month, so hovering or tapping reads that month's score.
-    pts.map(function(p, j){
-      var w = (W - 10) / (pts.length - 1);
-      return '<rect x="'+(X(j) - w/2).toFixed(1)+'" y="0" width="'+w.toFixed(1)+'" height="'+H+'" style="fill:transparent" data-tip="'+
-        esc(zfmt(p.v)+'|'+monthName(p.month)+(p.full ? '' : ' so far')+'|'+zoneLabel(p.v))+'"/>';
-    }).join('')+'</svg>';
-}
-function renderScored(st){
-  var newest = newestDate(st);
-  var html = '<table class="scored"><thead><tr><th>Signal</th><th>Right now</th><th class="num">Score</th><th class="num">vs month before</th><th>Last 12 months</th><th>Low &larr; &rarr; High</th></tr></thead><tbody>';
-  Object.keys(GROUPS).forEach(function(g){
-    html += '<tr class="grouprow"><td colspan="6">'+GROUPS[g]+'</td></tr>';
-    st.filter(function(s){ return s.e.group===g; }).forEach(function(s){
-      var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', mv = has && s.status==='real' ? monthMove(s.e.id) : null;
-      // The signal name is a real link, so keyboard users can Tab to it and press Enter; the whole row also opens the history.
-      html += '<tr data-open="'+s.e.id+'" class="srow" title="'+esc(has ? firstSentence(meaning(s.e, s.z))+' Click to see its history.' : '')+'">'+
-        '<td class="eng"><a class="s-link" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'">'+esc(s.e.name)+'</a><span class="small">'+esc(s.e.what)+'</span></td>'+
-        '<td class="s-now">'+(has && s.lv!==undefined && NOWTXT[s.e.id] ? esc(NOWTXT[s.e.id](s.lv)) : '—')+
-          (has && s.date ? '<span class="small">'+esc(asofText(s, newest))+'</span>' : '')+'</td>'+
-        '<td class="num s-score z-'+zn+'">'+(has ? zfmt(s.z)+(s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'<span class="small">'+esc(zoneLabel(s.z))+'</span>' : '—')+'</td>'+
-        '<td class="num s-chg">'+(mv ? colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+'<span class="small">since '+esc(monthName(mv.from.month))+'</span>' : '—')+'</td>'+
-        '<td class="spark">'+(has && s.status==='real' ? miniSpark(s.e.id) : '')+'</td>'+
-        '<td class="s-bar">'+(has ? zoneBar(s.z, false) : '')+'</td></tr>';
-    });
-  });
-  document.getElementById('scoredTable').innerHTML = html + '</tbody></table>';
-}
 // ---------- Section bar: highlight the section in view ----------
 // On narrow screens the bar scrolls sideways: the edge that hides more links fades out,
 // and the highlighted section is scrolled into view.
@@ -1800,7 +1512,7 @@ function drawHeat(){
   if(hi < lo){ el.innerHTML = '<div class="waiting">Waiting for signal data.</div>'; heatCells = null; return; }
   var yrs = (HEAT_RANGES.filter(function(r){ return r[0]===heatRange; })[0] || [0,0,10])[2];
   var start = yrs ? Math.max(lo, hi - yrs*12 + 1) : lo, n = hi - start + 1;
-  var W = Math.max(320, Math.round(el.clientWidth || 900)), narrow = W < 600;
+  var W = Math.max(280, Math.round(el.clientWidth || 900)), narrow = W < 600;
   var labelW = narrow ? 118 : 160, rowH = narrow ? 16 : 18, gapG = 10, cw = (W - labelW - 6) / n, gap = cw >= 5 ? 1 : 0;
   var rowsDef = [], y = 18;
   Object.keys(GROUPS).forEach(function(g, gi){
@@ -2031,14 +1743,14 @@ function renderHistory(){
   var box = document.getElementById('history');
   // The old chart is about to be replaced, and a removed element does not always fire blur.
   hideTip();
-  Array.prototype.forEach.call(document.querySelectorAll('#chart .crow'), function(r){
-    var on = ENGINES[+r.getAttribute('data-i')].id===histId;
-    r.classList.toggle('sel', on); r.setAttribute('aria-expanded', String(on));
+  // The open signal's cell is marked. With no signal open, the history space closes.
+  Array.prototype.forEach.call(document.querySelectorAll('#tiles .dk-cell'), function(c){
+    var on = c.getAttribute('data-open')===histId;
+    c.classList.toggle('sel', on);
+    if(on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
   });
-  if(!histId){
-    box.innerHTML = '<p class="howto" style="margin:0">Pick a signal in the snapshot above to see how it has moved over time.</p>';
-    return;
-  }
+  document.getElementById('chartCard').hidden = !histId;
+  if(!histId){ box.innerHTML = ''; return; }
   var e = engineById(histId), every = series(e.id, histMetric), yrs = 0, pts = every;
   RANGES.forEach(function(r){ if(r[0]===histRange) yrs = r[2]; });
   if(yrs && every.length){
@@ -2126,8 +1838,8 @@ function renderHistory(){
     b.addEventListener('click', function(){ histRange = b.getAttribute('data-r'); re('#history [data-r="'+histRange+'"]'); });
   });
   document.getElementById('histClose').addEventListener('click', function(){
-    var i = ENGINES.indexOf(engineById(histId));
-    histId = null; hideTip(); renderHistory(); writeState(); refocus('#chart .crow[data-i="'+i+'"]');
+    var id = histId;
+    histId = null; histUser = true; hideTip(); renderHistory(); writeState(); refocus('#tiles .dk-cell[data-open="'+id+'"]');
   });
 }
 
@@ -2938,12 +2650,14 @@ document.getElementById('printBtn').addEventListener('click', function(){ window
 var resizeTimer;
 window.addEventListener('resize', function(){
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function(){ if(histId) drawHistory(); drawFrontier(); drawFundHistory(); drawHeat(); drawKey(); drawSparks(); }, 150);
+  resizeTimer = setTimeout(function(){ if(histId) drawHistory(); drawFrontier(); drawFundHistory(); drawHeat(); drawKey(); }, 150);
 });
 // A shared link (?signal=...) opens that signal's history once its data arrives.
 if(readState()) scrollToHist = true;
 syncKeyButtons();
 render();
+// An older link to the heatmap opens the snapshot's Over time view.
+if(location.hash==='#heatCard') setDeskView('over');
 
 // When served from a web address (e.g. GitHub Pages), read inputs/<engine id>.csv automatically.
 // Opened as a local file, browsers block this, so the "Load data files" button is used instead.
