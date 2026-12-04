@@ -745,6 +745,10 @@ details.more[open] > summary{margin-bottom:12px}
       <div class="tablewrap" id="logCheck"></div>
       <ul class="notes" id="logNotes"></ul>
     </div>
+    <div class="logcheck" id="buildBox">
+      <p class="eyebrow">Data version and build</p>
+      <div class="tablewrap" id="buildInfo"></div>
+    </div>
     </details>
   </section>
 
@@ -1649,10 +1653,59 @@ function drawHeat(){
 function renderMethod(){
   var h = '<table style="min-width:760px"><thead><tr><th>Signal</th><th>How the reading is built</th><th>Source</th><th>Scored against</th><th>Updates</th></tr></thead><tbody>';
   ENGINES.forEach(function(e){
-    var m = METHOD[e.id] || {};
-    h += '<tr><td class="eng">'+esc(e.name)+'</td><td>'+esc(m.method||'')+'</td><td>'+esc(m.source||'')+'</td><td>'+esc(m.scored||'')+'</td><td>'+esc(m.updates||'')+'</td></tr>';
+    var m = METHOD[e.id] || {}, up = m.updates||'', cape = e.id==='erp' && buildSignal('erp');
+    // A month-to-date ERP pairs this month's yield with the latest monthly CAPE: say which month that is.
+    if(cape && cape.cape_month) up += ' (latest CAPE: '+prettyDate(cape.cape_month)+')';
+    h += '<tr><td class="eng">'+esc(e.name)+'</td><td>'+esc(m.method||'')+'</td><td>'+esc(m.source||'')+'</td><td>'+esc(m.scored||'')+'</td><td>'+esc(up)+'</td></tr>';
   });
   document.getElementById('methodTable').innerHTML = h + '</tbody></table>';
+  renderBuild();
+}
+
+// ---------- Data version and build (inputs/signals.manifest.json, written with the signal files) ----------
+// When each source file was retrieved and how far it goes, which code and run built the numbers, and the
+// build fingerprint that a Team 4 approval must name. Checked against the eight files when they load.
+var buildInfo = null, buildNote = 'Build details come with the published signal files.';
+// The build details for one signal, only while the page shows that signal from the published files.
+function buildSignal(id){
+  return buildInfo && !userSigs[id] && buildInfo.signals ? buildInfo.signals[id] : null;
+}
+function utcTime(t){ return t ? prettyDate(String(t).slice(0, 10))+' '+String(t).slice(11, 16)+' UTC' : '—'; }
+function renderBuild(){
+  var el = document.getElementById('buildInfo'), b = buildInfo;
+  if(!el) return;
+  if(!b){ el.innerHTML = '<p class="lc-lede">'+esc(buildNote)+'</p>'; return; }
+  var code = b.code || {}, run = b.run || {}, ap = b.approval || {};
+  var h = '<p class="lc-lede">Release '+esc(b.release_id)+', build '+esc(b.build_id)+', made '+esc(utcTime(b.built_at_utc))+
+    (run.run_id && run.run_id!=='local' ? ' by GitHub Actions run '+esc(run.run_id) : ' on a team computer')+
+    ' from code commit '+esc(code.git_commit ? code.git_commit.slice(0, 7) : 'unknown')+(code.changed_since_commit ? ', with uncommitted changes' : '')+'. '+
+    (b.validated ? 'Team 4 approved this exact build'+(ap.approved_on ? ' on '+esc(prettyDate(ap.approved_on)) : '')+'.'
+                 : 'Not approved by Team 4. An approval names one build, so changed code or data needs a new approval.')+'</p>';
+  if(Object.keys(userSigs).length) h += '<p class="lc-lede">Signals loaded from files on this computer are not covered by these details.</p>';
+  h += '<table style="min-width:760px"><thead><tr><th>Signal</th><th>Last full month</th><th>Month to date</th><th>Source data used, through</th></tr></thead><tbody>';
+  ENGINES.forEach(function(e){
+    var s = (b.signals || {})[e.id]; if(!s) return;
+    var last = s.inputs_last_month || {}, p = s.provisional;
+    var through = s.inputs ? s.inputs : Object.keys(last).map(function(k){ return k+': '+(last[k] ? prettyDate(last[k]) : 'none'); }).join(', ');
+    if(p) through += '. Month to date: '+Object.keys(p.inputs_through || {}).map(function(k){ return k+' '+prettyDate(p.inputs_through[k]); }).join(', ');
+    if(p && s.cape_month) through += ', with CAPE for '+prettyDate(s.cape_month);
+    h += '<tr><td class="eng">'+esc(e.name)+'</td><td>'+esc(s.last_full_month ? prettyDate(s.last_full_month) : '—')+'</td>'+
+      '<td>'+esc(p ? 'Through '+prettyDate(p.date)+', '+p.mtd_days+' trading days (provisional)' : 'None')+'</td><td>'+esc(through)+'</td></tr>';
+  });
+  h += '</tbody></table>';
+  var files = (b.pull && b.pull.files) || {}, ser = (b.pull && b.pull.series) || {};
+  if(Object.keys(files).length){
+    h += '<table style="min-width:760px;margin-top:10px"><thead><tr><th>Source file</th><th>Retrieved</th><th>Last observation</th><th class="detail">SHA-256 (first 16)</th></tr></thead><tbody>';
+    Object.keys(files).forEach(function(n){
+      var f = files[n], lasts = [];
+      Object.keys(ser).forEach(function(k){ var d = ser[k].file===n && ser[k].last && prettyDate(ser[k].last); if(d && lasts.indexOf(d)<0) lasts.push(d); });
+      h += '<tr><td>'+esc(n)+'</td><td>'+esc(utcTime(f.retrieved_at_utc))+'</td><td>'+esc(lasts.join(', ')||'—')+'</td>'+
+        '<td class="detail"><code>'+esc(String(f.sha256||'').slice(0, 16))+'</code></td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  h += '<p class="small detail" style="margin-top:6px">All details: <a href="inputs/signals.manifest.json" target="_blank" rel="noopener">signals.manifest.json</a>. Build fingerprint '+esc(b.fingerprint)+'.</p>';
+  el.innerHTML = h;
 }
 
 // ---------- Raw and log scores: a robustness check (Ron, 20 Nov 2026) ----------
@@ -2765,13 +2818,18 @@ document.getElementById('tplBtn').addEventListener('click', function(){
   download('dashboard_template.csv', ex);
 });
 document.getElementById('expBtn').addEventListener('click', function(){
-  var m = latest(), out = ['signal,today,unit,score,chg_3m,chg_1y,reading,what_it_means,data_status,checked_by_team4,date,release_id,levels'];
+  var m = latest(), out = ['signal,today,unit,score,chg_3m,chg_1y,reading,what_it_means,data_status,checked_by_team4,date,release_id,levels,provisional,cape_month,build_id,code_commit'];
   var q = function(s){ return '"'+String(s).replace(/"/g,'""')+'"'; };
   ENGINES.forEach(function(e){
     // The same reading as on the page: one date for every column; a level without a score says so.
     var s = state(e,m); if(s.z===undefined && !s.noScore) return;
-    var none = s.z===undefined;
-    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,none?'':s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,none?'Score unavailable':zoneLabel(s.z),q(none?'':meaning(e,s.z)),s.status,s.validated,s.date,s.release,q('Watch beyond ±1; Alert beyond ±1.5')].join(','));
+    var none = s.z===undefined, mtd = s.mtd!==undefined;
+    // Build details only for a reading from the published files of that build.
+    var b = buildSignal(e.id) && s.release===buildInfo.release_id ? buildInfo : null, bs = b && b.signals[e.id];
+    // ERP: a full month uses that month's CAPE; a month-to-date reading uses the latest monthly CAPE.
+    var cape = e.id!=='erp' ? '' : (mtd ? (bs && bs.cape_month) || '' : s.date);
+    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,none?'':s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,none?'Score unavailable':zoneLabel(s.z),q(none?'':meaning(e,s.z)),s.status,s.validated,s.date,s.release,q('Watch beyond ±1; Alert beyond ±1.5'),
+              mtd,cape,b?b.build_id:'',b&&b.code&&b.code.git_commit?b.code.git_commit:''].join(','));
   });
   download('dashboard_export.csv', out.join('\n')+'\n');
 });
@@ -2817,16 +2875,49 @@ if(/^https?:$/.test(location.protocol)){
     if(Object.keys(rel).length > 1) throw new Error(f.name+' mixes releases ('+Object.keys(rel).sort().join(', ')+').');
     return {rows:list, release:Object.keys(rel)[0]};
   };
-  Promise.all(ENGINES.map(function(e){ return grab('inputs/'+e.id+'.csv'); })).then(function(files){
-    var got = [], rel = {};
+  // SHA-256 of a file's text with Windows line ends made Unix ones, as the engine writes it; null if the browser cannot.
+  var sha256 = function(text){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve(null);
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text.replace(/\r\n/g, '\n'))).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(x){ return ('0'+x.toString(16)).slice(-2); }).join('');
+    }, function(){ return null; });
+  };
+  // The build details must describe these exact files: same release, same contents, and an approval only
+  // for this build. Not published (404): the signals still show, and Method says the details are missing.
+  var checkBuild = function(f, files, lists, release){
+    if(f.status===404) return Promise.resolve(null);
+    if(f.why) return Promise.reject(new Error(f.name+': '+f.why+'.'));
+    var man;
+    try{ man = JSON.parse(f.text); }catch(e){ return Promise.reject(new Error(f.name+' is not valid build details (JSON).')); }
+    var bad = function(why){ return Promise.reject(new Error('The signal files do not match their build details ('+f.name+'): '+why+'.')); };
+    if(!man || man.format!=='team5-signals/1' || !man.signals) return bad('unknown format');
+    if(man.release_id!==release) return bad('they are for '+man.release_id+', the files for '+release);
+    var marked = lists.some(function(l){ return l.some(function(r){ return String(r.validated).toUpperCase()==='TRUE'; }); });
+    if(marked && !man.validated) return bad('rows are marked checked by Team 4, but no approval names this build');
+    return Promise.all(files.map(function(x){ return sha256(x.text); })).then(function(hashes){
+      for(var i = 0; i < ENGINES.length; i++){
+        var s = man.signals[ENGINES[i].id];
+        if(!s) return bad(ENGINES[i].id+' is missing');
+        if(hashes[i]===null ? s.rows!==lists[i].length : hashes[i]!==s.sha256) return bad(files[i].name+' has changed since the build');
+      }
+      return man;
+    });
+  };
+  Promise.all(ENGINES.map(function(e){ return grab('inputs/'+e.id+'.csv'); }).concat([grab('inputs/signals.manifest.json')])).then(function(files){
+    var manFile = files.pop(), got = [], lists = [], rel = {};
+    var fail = function(err){ showLoadWarning(err.message+' No signal is shown, rather than an incomplete or mixed set.'); buildNote = 'No signals are shown, so there are no build details.'; render(); };
     try{
-      files.forEach(function(f, i){ var one = readFetched(f, ENGINES[i].id); got = got.concat(one.rows); if(one.release) rel[one.release] = 1; });
+      files.forEach(function(f, i){ var one = readFetched(f, ENGINES[i].id); lists.push(one.rows); got = got.concat(one.rows); if(one.release) rel[one.release] = 1; });
       if(Object.keys(rel).length > 1) throw new Error('The signal files come from different data versions ('+Object.keys(rel).sort().join(', ')+'), as during an update.');
-    }catch(err){ showLoadWarning(err.message+' No signal is shown, rather than an incomplete or mixed set.'); render(); return; }
-    published = published.concat(got);
-    // Signals loaded by hand in the meantime keep what was loaded.
-    rows = rows.concat(got.filter(function(r){ return !userSigs[r.entity]; }));
-    render();
+    }catch(err){ fail(err); return; }
+    checkBuild(manFile, files, lists, Object.keys(rel)[0]).then(function(man){
+      buildInfo = man;
+      if(!man) buildNote = 'No build details were published with these signal files.';
+      published = published.concat(got);
+      // Signals loaded by hand in the meantime keep what was loaded.
+      rows = rows.concat(got.filter(function(r){ return !userSigs[r.entity]; }));
+      render();
+    }, fail);
   });
   // A panel already filled from Load data files keeps what was loaded.
   DATASETS.forEach(function(d){

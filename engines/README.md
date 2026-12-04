@@ -12,9 +12,19 @@ python engines/macro_engines.py build --macro <folder>/macro_monthly.csv -o <out
 python engines/test_macro_engines.py
 ```
 
-`fetch` downloads the public source files into `<folder>`. It then writes `macro_monthly.csv` in Team 1's long format (`period, series_id, value, source_id`) and `pull_info.json`, which holds the release id `public_<date>`.
+`fetch` downloads the public source files into `<folder>` and keeps them byte for byte as downloaded. It then writes `macro_monthly.csv` in Team 1's long format (`period, series_id, value, source_id`) and `pull_info.json`. That file holds the release id `public_<date>` and, for each source file, when it was retrieved (UTC), its SHA-256 and size, plus each series' first and last observation, its count and its last full month.
 
 `build` writes `<out folder>/<entity>.csv`, one file for each of the eight signals. The public page loads the files in `inputs/` by itself (see "Updating the public page" below). For a local copy of the page, select the files with **Load data files**.
+
+`build` also writes `<out folder>/signals.manifest.json`, the build details:
+
+- `inputs`: SHA-256 of `macro_monthly.csv`, `macro_mtd.csv` and, with `--team1-release`, Team 1's `MANIFEST.json` and `factors_monthly.csv`. `pull` repeats `pull_info.json`.
+- `code`: SHA-256 of `macro_engines.py`, the git commit, and whether the engine differs from that commit. `run`: the GitHub Actions run ID, or `local`.
+- `signals`: for each file, its SHA-256 and row count, its last full month, the last month of each input series, and the month-to-date reading if any (date, trading days, each input's last day). For ERP, `cape_month` is the CAPE month that a month-to-date reading uses.
+- `fingerprint`: one hash of the engine code, the input files, the release id and `--public`. `build_id` is its first 12 characters.
+- **Approval.** Rows are `validated = TRUE` only with `--approval <file>`, where the file is `{"fingerprint": ..., "approved_by": ..., "approved_on": ...}` and names this exact fingerprint. Changed code or data gives a new fingerprint, so an old approval does not carry over: the rows stay `FALSE` and `build` prints a warning.
+
+The page checks the manifest against the eight files when it loads them: same release, same SHA-256 (Windows line ends are read as Unix ones), and no `TRUE` rows without an approval. If any check fails, it shows no signal and says why. It shows the details under Method, "Data version and build", and adds `provisional`, `cape_month`, `build_id` and `code_commit` to the exported table.
 
 To take stock market returns from a Team 1 release instead of the French file, add `--team1-release <release folder>` to `build`. The release's `MANIFEST.json` must say `validation_passed: true`. The momentum rows then carry that release's id and `data_status`.
 
@@ -41,7 +51,7 @@ Every signal has `level`, `z_score`, `chg_3m`, `chg_1y` and `percentile` for eac
 - **Downside semi-deviation (VIX).** This is the memo's formula: sqrt((1/N) × sum over months below the mean of (X − mean)²), where N is the number of months in the window.
 - **Month to date (provisional).** `fetch` also writes `macro_mtd.csv`, which holds the average of the current month's trading days so far for each daily series. `build` reads it automatically when it sits next to `macro_monthly.csv`; use `--no-mtd` to skip it. Six signals get a provisional reading: breakeven, term premium, ERP (month-to-date 10-year yield with the latest monthly CAPE), VIX, yield curve and credit. The real rate and momentum use monthly data, so they have none. A provisional reading needs at least 5 trading days. Its rows are dated with the last day of data (`YYYY-MM-DD`), scored like a full month against the window ending with this month, and carry an extra `mtd_days` metric that the dashboard uses to label them. When the month ends, the next run replaces them with the full-month reading.
 - **Missing stays missing.** For example, BLS published no CPI for October 2025. So the real rate has no reading for October 2025, and none for October 2026, because its 12-month inflation needs the October 2025 CPI. The latest real rate is therefore September 2026.
-- **Status.** Every row is `real` and `validated = FALSE` until Team 4 checks it. With `--team1-release`, momentum rows carry Team 1's status instead.
+- **Status.** Every row is `real` and `validated = FALSE` until Team 4 approves that exact build (see the manifest above). With `--team1-release`, momentum rows carry Team 1's status instead.
 
 ## Choices to confirm with the engine owners
 
@@ -56,7 +66,7 @@ Every signal has `level`, `z_score`, `chg_3m`, `chg_1y` and `percentile` for eac
 
 The public page reads `inputs/<entity>.csv` automatically.
 
-**Automatic.** A GitHub Actions job, `.github/workflows/refresh-signals.yml`, refreshes these files every weekday at 14:00 UTC, when FRED has the previous day's values. The job runs the tests, downloads the data, builds with `--public`, and pushes to both `main` and `gh-pages`. It also runs when `macro_engines.py` changes. To run it now, open the repository's **Actions** tab, choose **Refresh signals**, then **Run workflow**. If a source changes its format, the job fails, and GitHub emails the repository owner.
+**Automatic.** A GitHub Actions job, `.github/workflows/refresh-signals.yml`, refreshes these files every weekday at 14:00 UTC, when FRED has the previous day's values. The job runs the tests, downloads the data, builds with `--public`, and pushes to both `main` and `gh-pages`. It commits `signals.manifest.json` with new signal files, or when the build fingerprint changes; a run that changes only the build time commits nothing. It also runs when `macro_engines.py` changes. To run it now, open the repository's **Actions** tab, choose **Refresh signals**, then **Run workflow**. If a source changes its format, the job fails, and GitHub emails the repository owner.
 
 **By hand:**
 

@@ -1,13 +1,17 @@
 """Tests for engines/macro_engines.py. Run: python engines/test_macro_engines.py (needs pandas)."""
 import csv
+import datetime as dt
+import hashlib
 import io
 import json
 import math
+import os
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import pandas as pd
 
@@ -279,6 +283,102 @@ class MonthToDate(unittest.TestCase):
         self.assertIn("mtd_days", (out / "credit.csv").read_text())
         self.assertEqual(me.main(["build", "--macro", str(self.d / "m.csv"), "--release-id", "x", "--no-mtd", "-o", str(out)]), 0)
         self.assertNotIn("mtd_days", (out / "credit.csv").read_text())
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class Manifest(unittest.TestCase):
+    """Team 4 item 8: values trace to their source vintage; changed code or data cannot keep an approval."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.ps = write_macro(self.d / "macro_monthly.csv")
+        self.cur = str(pd.Period(self.ps[-1], "M") + 1)
+        self.through = self.cur + "-09"
+        rows = [[self.cur, sid, v, "fred", 6, self.through] for sid, v in
+                (("DGS10", 0.05), ("DGS2", 0.02), ("DFII10", 0.02), ("VIXCLS", 30.0), ("THREEFYTP10", 0.006), ("BAA10Y", 0.02))]
+        pd.DataFrame(rows, columns=me.MTD_COLUMNS).to_csv(self.d / "macro_mtd.csv", index=False)
+        (self.d / "pull_info.json").write_text(json.dumps({"release_id": "public_x", "files": {}, "series": {}}))
+        self.env = mock.patch.dict(os.environ, {"GITHUB_RUN_ID": ""})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def build(self, *extra):
+        out = self.d / "out"
+        self.assertEqual(me.main(["build", "--macro", str(self.d / "macro_monthly.csv"), "--public", "-o", str(out), *extra]), 0)
+        return out, json.loads((out / me.MANIFEST_NAME).read_text(encoding="utf-8"))
+
+    def test_manifest_traces_files_code_and_sources(self):
+        out, man = self.build()
+        self.assertEqual(man["release_id"], "public_x")
+        self.assertEqual(man["build_id"], man["fingerprint"][:12])
+        self.assertEqual(man["code"]["engine_sha256"], sha(Path(me.__file__)))
+        self.assertEqual(man["run"], {"run_id": "local"})
+        self.assertEqual(man["inputs"]["macro_monthly"]["sha256"], sha(self.d / "macro_monthly.csv"))
+        self.assertEqual(man["inputs"]["macro_mtd"]["sha256"], sha(self.d / "macro_mtd.csv"))
+        self.assertEqual(man["pull"]["release_id"], "public_x")
+        for ent in me.ENGINES:
+            info = man["signals"][ent]
+            self.assertEqual(info["sha256"], sha(out / f"{ent}.csv"), ent)
+            self.assertEqual(info["rows"], len((out / f"{ent}.csv").read_text().splitlines()) - 1, ent)
+        vol = man["signals"]["volatility"]
+        self.assertEqual(vol["last_full_month"], self.ps[-1])
+        self.assertEqual(vol["provisional"], {"date": self.through, "mtd_days": 6, "inputs_through": {"VIXCLS": self.through}})
+        self.assertIsNone(man["signals"]["real_rate"]["provisional"])  # monthly inputs only
+        self.assertEqual(man["signals"]["erp"]["cape_month"], self.ps[-1])
+        self.assertEqual(man["signals"]["credit"]["inputs_last_month"], {"BAA10Y": self.ps[-1]})  # ICE left out
+        self.assertFalse(man["validated"])
+        self.assertIsNone(man["approval"])
+        self.assertNotIn(self.tmp.name.replace("\\", "/"), (out / me.MANIFEST_NAME).read_text().replace("\\\\", "/"))
+
+    def test_approval_applies_only_to_the_same_build(self):
+        out, man = self.build()
+        approval = self.d / "approval.json"
+        approval.write_text(json.dumps({"fingerprint": man["fingerprint"], "approved_by": "Team 4", "approved_on": "2026-12-04"}))
+        out, man2 = self.build("--approval", str(approval))
+        self.assertEqual(man2["fingerprint"], man["fingerprint"])
+        self.assertTrue(man2["validated"] and man2["approval"]["matches"])
+        self.assertEqual({r[7] for r in csv.reader(open(out / "credit.csv", newline=""))} - {"validated"}, {"TRUE"})
+        # Changed data: the same approval no longer applies.
+        write_macro(self.d / "macro_monthly.csv", cpi_gap="2020-01")
+        out, man3 = self.build("--approval", str(approval))
+        self.assertNotEqual(man3["fingerprint"], man["fingerprint"])
+        self.assertFalse(man3["validated"] or man3["approval"]["matches"])
+        self.assertEqual({r[7] for r in csv.reader(open(out / "credit.csv", newline=""))} - {"validated"}, {"FALSE"})
+        # Changed code: a different engine hash gives a different fingerprint.
+        code = dict(me.code_info(), engine_sha256="0" * 64)
+        self.assertNotEqual(me.fingerprint_of(code, man["inputs"], "public_x", True), man["fingerprint"])
+        self.assertEqual(me.fingerprint_of(me.code_info(), man["inputs"], "public_x", True), man["fingerprint"])
+
+    def test_fetch_keeps_raw_bytes_hashes_and_dates(self):
+        fred = {sid: f"observation_date,{sid}\r\n2026-10-01,4.0\r\n2026-11-02,5.0\r\n2026-12-01,.\r\n2026-12-02,5.5\r\n".encode()
+                for sid in me.FRED_SERIES}
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("F.csv", ",Mkt-RF,SMB,HML,RF\n202610,  1.0, 0, 0, 0.4\n202611,  2.0, 0, 0, 0.4\n\n")
+        pages = {me.FRED_URL.format(s): b for s, b in fred.items()}
+        pages.update({me.SHILLER_PAGE: b'<a href="https://x.example/ie_data.xls">x</a>',
+                      "https://x.example/ie_data.xls": b"xls bytes", me.FRENCH_URL: buf.getvalue()})
+        cape = pd.DataFrame([["2026-10", "SHILLER_CAPE", 30.0, "shiller_ie_data"]], columns=["period", "series_id", "value", "source_id"])
+        raw = self.d / "raw"
+        with mock.patch.object(me, "_get", lambda url: pages[url]), mock.patch.object(me, "parse_shiller", lambda p: cape):
+            me.fetch(raw, today=dt.date(2026, 12, 3))
+        info = json.loads((raw / "pull_info.json").read_text())
+        f = info["files"]["fred_DGS10.csv"]
+        self.assertEqual((raw / "fred_DGS10.csv").read_bytes(), fred["DGS10"])  # kept as downloaded
+        self.assertEqual(f["sha256"], hashlib.sha256(fred["DGS10"]).hexdigest())
+        self.assertRegex(f["retrieved_at_utc"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(info["series"]["DGS10"], {"file": "fred_DGS10.csv", "frequency": "daily", "first": "2026-10-01",
+                                                   "last": "2026-12-02", "count": 3, "last_full_month": "2026-11"})
+        self.assertEqual(info["series"]["SHILLER_CAPE"]["last"], "2026-10")
+        self.assertEqual(info["series"]["FF_RF"]["last_full_month"], "2026-11")
+        self.assertEqual(info["files"]["shiller_ie_data.xls"]["sha256"], hashlib.sha256(b"xls bytes").hexdigest())
 
 
 if __name__ == "__main__":

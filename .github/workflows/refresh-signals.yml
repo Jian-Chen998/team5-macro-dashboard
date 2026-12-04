@@ -45,16 +45,23 @@ jobs:
       - name: Download public data
         run: python engines/macro_engines.py fetch --raw "$RUNNER_TEMP/raw"
 
+      # Also writes inputs/signals.manifest.json: source retrieval times, hashes and last dates, the code
+      # commit and this run's ID (GITHUB_RUN_ID), and the build fingerprint a Team 4 approval must name.
       - name: Build the public signal files
         run: python engines/macro_engines.py build --macro "$RUNNER_TEMP/raw/macro_monthly.csv" --public -o inputs
 
+      # The manifest's build time and run ID change on every run, so it is committed only with new
+      # signal files or a new build fingerprint (changed code or input data).
       - name: Commit and publish if anything changed
         run: |
           git add inputs/*.csv
-          if git diff --cached --quiet; then
+          new=$(python -c "import json; print(json.load(open('inputs/signals.manifest.json'))['fingerprint'])")
+          old=$(git show HEAD:inputs/signals.manifest.json 2>/dev/null | python -c "import json, sys; print(json.load(sys.stdin)['fingerprint'])" 2>/dev/null || true)
+          if git diff --cached --quiet && [ "$new" = "$old" ]; then
             echo "No new data."
             exit 0
           fi
+          git add inputs/signals.manifest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh signals from public data ($(date -u +%Y-%m-%d))"

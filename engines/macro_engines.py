@@ -12,7 +12,11 @@ Two steps:
       Computes the eight engines and writes one dashboard CSV per engine,
       <out folder>/<entity>.csv, in the dashboard's format
       (date, entity, metric, value, unit, release_id, data_status, validated).
-      Load them with "Load data files" on the dashboard.
+      Load them with "Load data files" on the dashboard. It also writes
+      <out folder>/signals.manifest.json: each source file's retrieval time, hash and last
+      date, each signal's last month and month-to-date cutoff, the engine's hash and git
+      commit, the run ID, and a fingerprint of code plus inputs. Rows are validated=TRUE
+      only with --approval naming that exact fingerprint.
 
   Add --team1-release <release folder> to build to take stock market returns (momentum)
   from Team 1's factors_monthly.csv instead of the public French file. The release's
@@ -30,10 +34,14 @@ engines/README.md for the reasoning behind each choice.
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import math
+import os
+import platform
 import re
+import subprocess
 import sys
 import urllib.request
 import zipfile
@@ -97,6 +105,30 @@ def _get(url, tries=3):
 
 def _period(ts):
     return f"{ts.year:04d}-{ts.month:02d}"
+
+
+def _sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _now_utc():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def fred_coverage(text):
+    """First and last dated observation in a FRED file, and how many there are."""
+    df = pd.read_csv(io.StringIO(text))
+    v = pd.to_numeric(df[df.columns[1]], errors="coerce")
+    d = pd.to_datetime(df[df.columns[0]])[v.notna()]
+    if d.empty:
+        return {"first": None, "last": None, "count": 0}
+    return {"first": d.min().strftime("%Y-%m-%d"), "last": d.max().strftime("%Y-%m-%d"), "count": int(len(d))}
+
+
+def frame_coverage(frame):
+    """The same for monthly rows (period, series_id, ...), one entry per series."""
+    return {sid: {"first": g.period.min(), "last": g.period.max(), "count": int(len(g))}
+            for sid, g in frame.groupby("series_id")}
 
 
 def parse_fred(text, series_id):
@@ -213,10 +245,20 @@ def fetch(raw_dir, today=None):
     today = today or dt.date.today()
     current = f"{today.year:04d}-{today.month:02d}"
     frames, mtd = [], []
+    # Each raw file as downloaded (bytes unchanged), when it was retrieved, its hash and what it covers.
+    files, series = {}, {}
+
+    def keep(name, data, url):
+        (raw / name).write_bytes(data)
+        files[name] = {"url": url, "retrieved_at_utc": _now_utc(), "sha256": _sha256(data), "bytes": len(data)}
+
     for sid in FRED_SERIES:
-        text = _get(FRED_URL.format(sid)).decode("utf-8")
-        (raw / f"fred_{sid}.csv").write_text(text, encoding="utf-8")
+        data = _get(FRED_URL.format(sid))
+        keep(f"fred_{sid}.csv", data, FRED_URL.format(sid))
+        text = data.decode("utf-8")
         frames.append(parse_fred(text, sid))
+        series[sid] = {"file": f"fred_{sid}.csv", "frequency": "daily" if sid in DAILY_SERIES else "monthly",
+                       **fred_coverage(text)}
         print(f"  FRED {sid}: {len(frames[-1])} months")
         if sid in DAILY_SERIES:
             row = parse_fred_mtd(text, sid, current)
@@ -224,20 +266,27 @@ def fetch(raw_dir, today=None):
                 mtd.append(row)
     link = shiller_link(_get(SHILLER_PAGE).decode("utf-8", "replace"))
     xls = raw / "shiller_ie_data.xls"
-    xls.write_bytes(_get(link))
+    keep(xls.name, _get(link), link)
     frames.append(parse_shiller(xls))
+    for sid, cov in frame_coverage(frames[-1]).items():
+        series[sid] = {"file": xls.name, "frequency": "monthly", **cov}
     print(f"  Shiller CAPE: {len(frames[-1])} months")
     zb = _get(FRENCH_URL)
-    (raw / "french_factors.zip").write_bytes(zb)
+    keep("french_factors.zip", zb, FRENCH_URL)
     frames.append(parse_french(zb))
+    for sid, cov in frame_coverage(frames[-1]).items():
+        series[sid] = {"file": "french_factors.zip", "frequency": "monthly", **cov}
     print(f"  French market factors: {frames[-1].period.nunique()} months")
     out = pd.concat(frames, ignore_index=True)
     out = out[out.period < current]  # the current month is not finished
+    for sid, cov in frame_coverage(out).items():
+        series[sid]["last_full_month"] = cov["last"]
     path = raw / "macro_monthly.csv"
     out.sort_values(["series_id", "period"]).to_csv(path, index=False)
     pd.DataFrame(mtd, columns=MTD_COLUMNS).to_csv(raw / "macro_mtd.csv", index=False)
     info = {"pulled_on": today.isoformat(), "release_id": f"public_{today.isoformat()}",
             "sources": {"fred": list(FRED_SERIES), "shiller": link, "french": FRENCH_URL},
+            "files": files, "series": series,
             "note": "Monthly averages of daily series; the current month is left out of "
                     "macro_monthly.csv. macro_mtd.csv holds its month-to-date averages."}
     (raw / "pull_info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
@@ -472,17 +521,157 @@ def provisional_rows(ent, cfg, level, w, mtd, release):
     return rows
 
 
-def write(files, out_dir):
+# ---------------------------------------------------------------------------
+# Manifest: where the numbers came from and what built them
+# ---------------------------------------------------------------------------
+MANIFEST_NAME = "signals.manifest.json"
+# The series each signal reads, for the source dates in the manifest.
+SIGNAL_INPUTS = {
+    "real_rate":    ("DGS10", "CPIAUCSL", "CPILFESL"),
+    "breakeven":    ("DGS10", "DFII10"),
+    "term_premium": ("THREEFYTP10",),
+    "erp":          ("SHILLER_CAPE", "DGS10"),
+    "volatility":   ("VIXCLS",),
+    "momentum":     ("FF_MKT_RF", "FF_RF"),
+    "yield_curve":  ("DGS10", "DGS2"),
+    "credit":       ("BAA10Y", "BAMLH0A0HYM2", "BAMLC0A0CM"),
+}
+NOT_PUBLIC_SERIES = {"BAMLH0A0HYM2", "BAMLC0A0CM"}
+
+
+def render(rows):
+    """The bytes of one signal file, exactly as written."""
+    buf = io.StringIO()
+    wr = csv.writer(buf, lineterminator="\n")
+    wr.writerow(HEADER)
+    wr.writerows(rows)
+    return buf.getvalue().encode("utf-8")
+
+
+def _git(*args):
+    try:
+        r = subprocess.run(["git", *args], cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def code_info():
+    """The code that built the files: the engine file's own hash, the git commit, and whether
+    the engine differs from that commit."""
+    here = Path(__file__).resolve()
+    commit = _git("rev-parse", "HEAD")
+    changed = _git("status", "--porcelain", "--", here.name)
+    return {"engine": here.name, "engine_sha256": _sha256(here.read_bytes()), "git_commit": commit,
+            "changed_since_commit": None if commit is None or changed is None else bool(changed),
+            "python": platform.python_version(), "pandas": pd.__version__}
+
+
+def run_info():
+    """The GitHub Actions run that built the files, or 'local'."""
+    rid = os.environ.get("GITHUB_RUN_ID")
+    if not rid:
+        return {"run_id": "local"}
+    return {"run_id": rid, "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+            "repository": os.environ.get("GITHUB_REPOSITORY"), "workflow": os.environ.get("GITHUB_WORKFLOW"),
+            "event": os.environ.get("GITHUB_EVENT_NAME")}
+
+
+def _file_info(path):
+    data = Path(path).read_bytes()
+    return {"name": Path(path).name, "sha256": _sha256(data), "bytes": len(data)}
+
+
+def fingerprint_of(code, inputs, release_id, public):
+    """One hash of everything that decides the numbers: engine code, input files, release and options.
+    A Team 4 approval names this hash, so changed code or data cannot carry an old approval."""
+    key = {"engine_sha256": code["engine_sha256"], "release_id": release_id, "public": bool(public),
+           "inputs": {k: (v["sha256"] if v else None) for k, v in sorted(inputs.items())}}
+    return _sha256(json.dumps(key, sort_keys=True).encode("utf-8"))
+
+
+def signal_info(files, w, mtd, public, team1):
+    """Per signal: rows, dates, the last month of each input, and the month-to-date reading if any."""
+    out = {}
+    for ent, rows in files.items():
+        full = sorted({r[0] for r in rows if len(r[0]) == 7})
+        prov = sorted({r[0] for r in rows if len(r[0]) == 10})
+        ins = [s for s in SIGNAL_INPUTS[ent] if not (public and s in NOT_PUBLIC_SERIES)]
+        info = {"file": f"{ent}.csv", "rows": len(rows), "first_month": full[0] if full else None,
+                "last_full_month": full[-1] if full else None}
+        if ent == "momentum" and team1:
+            info["inputs"] = f"Team 1 release {team1['release_id']} (factors_monthly.csv, ff3_mom)"
+        else:
+            info["inputs_last_month"] = {s: (w[s].dropna().index.max() if s in w and w[s].notna().any() else None)
+                                         for s in ins}
+        if prov:
+            days = next(r[3] for r in rows if r[0] == prov[-1] and r[2] == "mtd_days")
+            info["provisional"] = {"date": prov[-1], "mtd_days": int(float(days)),
+                                   "inputs_through": {s: mtd[s].through for s in PROVISIONAL[ent][0]}}
+        else:
+            info["provisional"] = None
+        if ent == "erp" and "SHILLER_CAPE" in w and w["SHILLER_CAPE"].notna().any():
+            # A month-to-date ERP pairs this month's 10-year yield with the latest monthly CAPE.
+            info["cape_month"] = w["SHILLER_CAPE"].dropna().index.max()
+        out[ent] = info
+    return out
+
+
+def read_approval(path, fingerprint):
+    """A Team 4 approval file: {"fingerprint", "approved_by", "approved_on"}. It applies only to
+    the build with exactly that fingerprint."""
+    a = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {"file": Path(path).name, "approved_by": a.get("approved_by"), "approved_on": a.get("approved_on"),
+            "fingerprint": a.get("fingerprint"), "matches": a.get("fingerprint") == fingerprint}
+
+
+def manifest(files, macro_path, release_id, team1_release=None, public=False, mtd_path=None, approval_path=None):
+    """Build details for the signal files: sources and their dates, code, run, inputs and approval.
+    File names only, never local folders. Output hashes are added by write()."""
+    code = code_info()
+    inputs = {"macro_monthly": _file_info(macro_path), "macro_mtd": _file_info(mtd_path) if mtd_path else None}
+    team1 = None
+    if team1_release:
+        rel = Path(team1_release)
+        team1 = {"release_id": json.loads((rel / "MANIFEST.json").read_text(encoding="utf-8"))["release_id"]}
+        inputs["team1_manifest"] = _file_info(rel / "MANIFEST.json")
+        inputs["team1_factors"] = _file_info(rel / "factors_monthly.csv")
+    pull_path = Path(macro_path).with_name("pull_info.json")
+    pull = json.loads(pull_path.read_text(encoding="utf-8")) if pull_path.exists() else None
+    fp = fingerprint_of(code, inputs, release_id, public)
+    approval = read_approval(approval_path, fp) if approval_path else None
+    w = load_macro(macro_path)
+    mtd = load_mtd(mtd_path) if mtd_path else {}
+    return {"format": "team5-signals/1", "release_id": release_id, "build_id": fp[:12], "fingerprint": fp,
+            "built_at_utc": _now_utc(), "code": code, "run": run_info(),
+            "options": {"public": bool(public), "month_to_date": bool(mtd_path),
+                        "team1_release": team1["release_id"] if team1 else None},
+            "inputs": inputs, "pull": pull, "signals": signal_info(files, w, mtd, public, team1),
+            "approval": approval, "validated": bool(approval and approval["matches"])}
+
+
+def apply_approval(files, man):
+    """Rows are validated only when the approval names this exact build."""
+    flag = "TRUE" if man["validated"] else "FALSE"
+    for rows in files.values():
+        for r in rows:
+            r[7] = flag
+
+
+def write(files, out_dir, man=None):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for ent, rows in files.items():
-        with open(out / f"{ent}.csv", "w", newline="", encoding="utf-8") as f:
-            wr = csv.writer(f, lineterminator="\n")
-            wr.writerow(HEADER)
-            wr.writerows(rows)
+        data = render(rows)
+        (out / f"{ent}.csv").write_bytes(data)
+        if man is not None:
+            man["signals"][ent]["sha256"] = _sha256(data)
         last = max((r[0] for r in rows), default="none")
         z = [r for r in rows if r[0] == last and r[2] == "z_score"]
         print(f"  {ent:13s} {len(rows):6,d} rows, latest {last}, z = {z[0][3] if z else 'n/a'}")
+    if man is not None:
+        (out / MANIFEST_NAME).write_bytes((json.dumps(man, indent=1) + "\n").encode("utf-8"))
+        print(f"  {MANIFEST_NAME}: build {man['build_id']}, validated {str(man['validated']).lower()}")
 
 
 def main(argv=None):
@@ -498,7 +687,8 @@ def main(argv=None):
                    help="leave out the ICE BofA spreads (hy_oas, ig_oas), for files on the public page")
     b.add_argument("--mtd", help="month-to-date file; default: macro_mtd.csv next to --macro, if it exists")
     b.add_argument("--no-mtd", action="store_true", help="full months only, no month-to-date readings")
-    b.add_argument("-o", "--output", required=True, help="folder for <entity>.csv files")
+    b.add_argument("--approval", help="Team 4 approval file; rows are validated only if it names this build's fingerprint")
+    b.add_argument("-o", "--output", required=True, help=f"folder for <entity>.csv files and {MANIFEST_NAME}")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "fetch":
@@ -512,7 +702,13 @@ def main(argv=None):
                 rid = json.loads(info.read_text(encoding="utf-8"))["release_id"]
             mtd = a.mtd or Path(a.macro).with_name("macro_mtd.csv")
             mtd = mtd if (a.mtd or Path(mtd).exists()) and not a.no_mtd else None
-            write(build(a.macro, rid, a.team1_release, a.public, mtd), a.output)
+            files = build(a.macro, rid, a.team1_release, a.public, mtd)
+            man = manifest(files, a.macro, rid, a.team1_release, a.public, mtd, a.approval)
+            if man["approval"] and not man["validated"]:
+                print(f"warning: {a.approval} approves build {str(man['approval']['fingerprint'])[:12]}, not this "
+                      f"build {man['build_id']}; rows stay validated=FALSE", file=sys.stderr)
+            apply_approval(files, man)
+            write(files, a.output, man)
     except EngineError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
