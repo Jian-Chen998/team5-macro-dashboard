@@ -2031,6 +2031,7 @@ function drawFrontier(){
   var gr = num(fr['gmv.expected_return']), gv = num(fr['gmv.volatility']);
   if(gr!==null && gv!==null) marks.push({kind:'gmv', label:'Lowest-risk mix', r:gr, v:gv});
   [['reference','ref'],['baseline_solution','sug']].forEach(function(x){
+    if(!statusIs(port[x[0]+'.status'], 'success')) return;
     var r = num(port[x[0]+'.expected_return']), v = num(port[x[0]+'.volatility']);
     if(r!==null && v!==null) marks.push({kind:x[1], label:recordLabel(x[0]), r:r, v:v});
   });
@@ -2203,6 +2204,10 @@ function projectRows(prefix){
   return byEntity;
 }
 function num(row){ return row ? toNum(row.value) : null; }
+// A result's numbers show only when its own status says it ran: 'success' for Team 2, 'ok' for Team 3.
+function statusIs(row, want){ return !!row && row.value===want; }
+var WHY_NOT = {insufficient_history:'not enough history'};
+function whyNot(v){ return WHY_NOT[v] || 'no result ('+v+')'; }
 function pct(v){ return v===null ? '—' : (v<0?'−':'')+(Math.abs(v)*100).toFixed(2)+'%'; }
 function pp(v){ return v===null ? '—' : sign(v)+(Math.abs(v)*100).toFixed(2)+' pp'; }
 function dec(v, d){ return v===null ? '—' : (v<0?'−':'')+Math.abs(v).toFixed(d===undefined?2:d); }
@@ -2276,7 +2281,10 @@ function renderAllocation(){
     var i = m.lastIndexOf('.status');
     if(i>0 && i===m.length-7) records.push(m.slice(0,i));
   });
-  var solved = function(id){ var s = port[id+'.status']; return !!s && s.value==='success'; };
+  var solved = function(id){ return statusIs(port[id+'.status'], 'success'); };
+  // A portfolio that was not solved shows no numbers, even if its file carries some.
+  var pv = function(id, k){ return solved(id) ? num(port[id+'.'+k]) : null; };
+  var wv = function(a, id, k){ return solved(id) ? num(data[a][id+'.'+k]) : null; };
   if(records.indexOf(allocL)<0) allocL = records[0];
   if(records.indexOf(allocR)<0) allocR = records[Math.min(1, records.length-1)];
   var L = allocL, R = allocR;
@@ -2288,8 +2296,8 @@ function renderAllocation(){
     '<button id="allocSwap" type="button">Swap</button></div>';
 
   // Headline numbers for the two picks
-  var er0 = num(port[L+'.expected_return']), er1 = num(port[R+'.expected_return']);
-  var v0 = num(port[L+'.volatility']), v1 = num(port[R+'.volatility']);
+  var er0 = pv(L, 'expected_return'), er1 = pv(R, 'expected_return');
+  var v0 = pv(L, 'volatility'), v1 = pv(R, 'volatility');
   var delta = function(a, b){ return a===null || b===null ? '' : ' ('+colored(b-a, pp(b-a))+')'; };
   h += '<p class="howto"><b>'+esc(recordLabel(L))+' &rarr; '+esc(recordLabel(R))+'.</b> Expected return '+pct(er0)+' &rarr; '+pct(er1)+delta(er0, er1)+
        '; volatility '+pct(v0)+' &rarr; '+pct(v1)+delta(v0, v1)+'.</p>';
@@ -2301,11 +2309,11 @@ function renderAllocation(){
 
   // Weights on one axis shared by every portfolio, so bars stay comparable when the picks change
   var maxW = 0;
-  assets.forEach(function(a){ records.forEach(function(id){ var v = num(data[a][id+'.weight']); if(v!==null && v>maxW) maxW = v; }); });
+  assets.forEach(function(a){ records.forEach(function(id){ var v = wv(a, id, 'weight'); if(v!==null && v>maxW) maxW = v; }); });
   maxW = maxW || 1;
   h += '<div class="legend"><span><i style="background:var(--ref)"></i>'+esc(recordLabel(L))+'</span><span><i style="background:var(--sug)"></i>'+esc(recordLabel(R))+'</span></div>';
   assets.forEach(function(a){
-    var w0 = num(data[a][L+'.weight']), w1 = num(data[a][R+'.weight']);
+    var w0 = wv(a, L, 'weight'), w1 = wv(a, R, 'weight');
     // Bars start at their previous width and move to the new one.
     var bar = function(cls, v){
       var to = v===null ? 0 : v/maxW*80, k = cls+'|'+a, from = (!animate || allocPrev[k]===undefined) ? (animate ? 0 : to) : allocPrev[k];
@@ -2335,21 +2343,24 @@ function renderAllocation(){
     var st = port[id+'.status'], ch = port[id+'.change'];
     var keys = (id===L ? '<i class="key" style="background:var(--ref)"></i>' : '')+(id===R ? '<i class="key" style="background:var(--sug)"></i>' : '');
     h += '<tr'+(id===L||id===R ? ' class="picked"' : '')+'><td class="eng">'+keys+esc(recordLabel(id))+(ch?'<span class="small">'+esc(ch.value)+'</span>':'')+'</td>'+
-      '<td class="num">'+pct(num(port[id+'.expected_return']))+'</td><td class="num">'+pct(num(port[id+'.volatility']))+'</td>'+
+      '<td class="num">'+pct(pv(id, 'expected_return'))+'</td><td class="num">'+pct(pv(id, 'volatility'))+'</td>'+
       '<td>'+esc(RESULT_LABEL[st.value]||st.value)+statusTag(st.data_status)+'</td></tr>';
   });
   h += '</tbody></table></div>';
 
-  var rk = solved(R) ? R : (solved('baseline_solution') ? 'baseline_solution' : L);
-  h += '<h3 class="eyebrow" style="margin-top:18px">Where the risk comes from: '+esc(recordLabel(rk))+'</h3><div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Asset</th>'+
-    '<th class="num">Weight</th><th class="num">Share of risk</th><th class="num detail">Contribution to volatility</th></tr></thead><tbody>';
-  assets.forEach(function(a){
-    var r = data[a];
-    h += '<tr><td class="eng">'+esc(assetName(data, a))+'</td><td class="num">'+pct(num(r[rk+'.weight']))+'</td>'+
-      '<td class="num">'+pct(num(r[rk+'.risk_share']))+'</td>'+
-      '<td class="num detail">'+pp(num(r[rk+'.vol_contribution']))+'</td></tr>';
-  });
-  h += '</tbody></table></div><ul class="notes">'+
+  var rk = [R, 'baseline_solution', L].concat(records).filter(solved)[0];
+  if(!rk) h += '<h3 class="eyebrow" style="margin-top:18px">Where the risk comes from</h3><p class="howto">No portfolio in this result was solved, so there is no risk breakdown.</p>';
+  else {
+    h += '<h3 class="eyebrow" style="margin-top:18px">Where the risk comes from: '+esc(recordLabel(rk))+'</h3><div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Asset</th>'+
+      '<th class="num">Weight</th><th class="num">Share of risk</th><th class="num detail">Contribution to volatility</th></tr></thead><tbody>';
+    assets.forEach(function(a){
+      h += '<tr><td class="eng">'+esc(assetName(data, a))+'</td><td class="num">'+pct(wv(a, rk, 'weight'))+'</td>'+
+        '<td class="num">'+pct(wv(a, rk, 'risk_share'))+'</td>'+
+        '<td class="num detail">'+pp(wv(a, rk, 'vol_contribution'))+'</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '<ul class="notes">'+
     '<li>Share of risk shows how much of the portfolio\'s ups and downs each asset causes.</li>'+
     '<li>Targets and limits are demonstration settings, not approved First Bank policy. The reference portfolio is not established as current holdings.</li>'+
     '<li>What-if cases are hypothetical, and each starts from the same suggested portfolio.</li>'+
@@ -2394,8 +2405,12 @@ function renderFunds(){
   var model = function(f){ return FUND_MODELS.filter(function(m){ return data[f][w+'.'+m+'.status']; })[0]; };
   var g = function(f, k){ var m = model(f); return m ? data[f][w+'.'+m+'.'+k] : undefined; };
   var p = function(f, k){ return data[f][w+'.perf.'+k]; };
+  // Return figures follow the performance status and factor estimates the fit's, so a failed fit never hides valid returns.
+  var fitOk = function(f){ return statusIs(g(f, 'status'), 'ok'); };
+  var pv = function(f, k){ return statusIs(p(f, 'status'), 'ok') ? num(p(f, k)) : null; };
+  var gv = function(f, k){ return fitOk(f) ? num(g(f, k)) : null; };
   var sharpeCI = function(f){
-    var lo = num(p(f, 'sharpe_ci_low')), hi = num(p(f, 'sharpe_ci_high'));
+    var lo = pv(f, 'sharpe_ci_low'), hi = pv(f, 'sharpe_ci_high');
     return lo===null || hi===null ? '' : '<span class="small">'+dec(lo)+' to '+dec(hi)+'</span>';
   };
   fundPick = fundPick.filter(function(f){ return funds.indexOf(f)>=0; });
@@ -2404,7 +2419,7 @@ function renderFunds(){
                ['ann_vol','Volatility (lowest first)'],['alpha','Alpha (highest first)']];
   if(hasBench) SORTS = SORTS.concat([['active_return','Active return (highest first)'],['information_ratio','Information ratio (highest first)']]);
   if(!SORTS.some(function(s){ return s[0]===fundSort; })) fundSort = 'name';
-  var sortVal = function(f){ return fundSort==='alpha' ? (isBond(f) ? null : num(g(f,'alpha.estimate'))) : num(p(f, fundSort)); };
+  var sortVal = function(f){ return fundSort==='alpha' ? (isBond(f) ? null : gv(f, 'alpha.estimate')) : pv(f, fundSort); };
   var shown = funds.filter(function(f){ return fundType==='all' || (fundType==='bond')===isBond(f); });
   shown.sort(function(a, b){
     if(fundSort!=='name'){
@@ -2430,13 +2445,13 @@ function renderFunds(){
   if(fundPick.length===1){
     h += '<div class="cmpbox noprint"><p class="howto" style="margin:0">'+esc(fundPick[0])+' is picked. Tick one or two more funds to compare them. <button type="button" id="pickClear">Clear</button></p></div>';
   } else if(fundPick.length>1){
-    var perfRow = function(k){ return function(f){ return num(p(f, k)); }; };
-    var fitRow = function(k){ return function(f){ return num(g(f, k)); }; };
+    var perfRow = function(k){ return function(f){ return pv(f, k); }; };
+    var fitRow = function(k){ return function(f){ return gv(f, k); }; };
     var defs = [
       ['Return (per year)', perfRow('ann_return'), pct, true],
       ['Volatility', perfRow('ann_vol'), pct],
       ['Sharpe ratio', perfRow('sharpe'), dec],
-      ['Alpha (per month)', function(f){ return isBond(f) ? 'bond' : num(g(f, 'alpha.estimate')); }, pct, true],
+      ['Alpha (per month)', function(f){ return isBond(f) ? 'bond' : gv(f, 'alpha.estimate'); }, pct, true],
       ['Market sensitivity', fitRow('mkt_rf.estimate'), dec],
       ['Small-cap tilt', fitRow('smb.estimate'), dec],
       ['Value tilt', fitRow('hml.estimate'), dec],
@@ -2470,19 +2485,26 @@ function renderFunds(){
   if(!shown.length) h += '<tr><td colspan="14"><span class="small">No '+(fundType==='bond'?'bond':'stock')+' funds in these results.</span></td></tr>';
   shown.forEach(function(f){
     var r = data[f], m = model(f), gg = function(k){ return g(f, k); };
-    var st = gg('status'), ok = st && st.value==='ok', first = st || p(f, 'status');
-    var note = !st ? 'No factor result' : (ok ? (m==='EquityBeta' ? 'Bond fund: stock market exposure only' : '') : 'Not enough history for a result');
+    var st = gg('status'), pst = p(f, 'status'), first = st || pst, notes = [];
+    // Returns and factor results are reported apart: one can be missing while the other is shown.
+    if(!pst) notes.push('No return figures for this period');
+    else if(pst.value!=='ok') notes.push('Return figures: '+whyNot(pst.value));
+    if(!st) notes.push('No factor result');
+    else if(st.value!=='ok') notes.push('Factor model: '+whyNot(st.value));
+    else if(m==='EquityBeta') notes.push('Bond fund: stock market exposure only');
     // Team 3 has not finished the fixed-income factor attribution for bond funds yet.
-    if(isBond(f)) note += (note ? '. ' : '') + 'Fixed-income attribution pending (Team 3)';
-    var proxy = num(gg('proxy_obs')), corr = num(gg('correlation'));
+    if(isBond(f)) notes.push('Fixed-income attribution pending (Team 3)');
+    var note = notes.join('. ');
+    var proxy = gv(f, 'proxy_obs'), corr = gv(f, 'correlation');
     var on = fundPick.indexOf(f)>=0, full = fundPick.length>=3 && !on;
     h += '<tr'+(on?' class="picked"':'')+'><td class="noprint"><input type="checkbox" class="pick" data-f="'+esc(f)+'" aria-label="Compare '+esc(f)+'"'+
       (on?' checked':'')+(full?' disabled title="Up to three funds at a time"':'')+'></td>'+
       '<td class="eng">'+esc(f)+'<span class="small detail">Model: '+esc(m||'none')+'</span></td>'+
-      '<td class="num">'+colored(num(p(f,'ann_return')), pct(num(p(f,'ann_return'))))+'</td><td class="num">'+pct(num(p(f,'ann_vol')))+'</td><td class="num">'+dec(num(p(f,'sharpe')))+sharpeCI(f)+'</td>'+
-      '<td class="num">'+colored(num(gg('alpha.estimate')), pct(num(gg('alpha.estimate'))))+'</td><td class="num detail">'+dec(num(gg('alpha.t_stat')))+'</td>'+
-      '<td class="num">'+dec(num(gg('mkt_rf.estimate')))+'</td><td class="num">'+dec(num(gg('smb.estimate')))+'</td><td class="num">'+dec(num(gg('hml.estimate')))+'</td><td class="num">'+dec(num(gg('mom.estimate')))+'</td>'+
-      '<td class="num">'+dec(num(gg('r2')))+'</td><td class="num detail">'+(num(gg('nobs'))===null?'—':num(gg('nobs')))+'</td>'+
+      '<td class="num">'+colored(pv(f,'ann_return'), pct(pv(f,'ann_return')))+'</td><td class="num">'+pct(pv(f,'ann_vol'))+'</td><td class="num">'+dec(pv(f,'sharpe'))+sharpeCI(f)+'</td>'+
+      '<td class="num">'+colored(gv(f,'alpha.estimate'), pct(gv(f,'alpha.estimate')))+'</td><td class="num detail">'+dec(gv(f,'alpha.t_stat'))+'</td>'+
+      '<td class="num">'+dec(gv(f,'mkt_rf.estimate'))+'</td><td class="num">'+dec(gv(f,'smb.estimate'))+'</td><td class="num">'+dec(gv(f,'hml.estimate'))+'</td><td class="num">'+dec(gv(f,'mom.estimate'))+'</td>'+
+      // Months stays visible for a short history: it says how many months the fit had.
+      '<td class="num">'+dec(gv(f,'r2'))+'</td><td class="num detail">'+(num(gg('nobs'))===null?'—':num(gg('nobs')))+'</td>'+
       '<td>'+esc(note)+statusTag(first && first.data_status)+
       (corr!==null?'<span class="small">Correlation with the stock market: '+dec(corr)+'</span>':'')+
       (proxy?'<span class="small">Includes '+proxy+' months of stand-in data</span>':'')+'</td></tr>';
@@ -2498,14 +2520,15 @@ function renderFunds(){
     if(!shown.length) h += '<tr><td colspan="8"><span class="small">No funds of this type.</span></td></tr>';
     shown.forEach(function(f){
       var r = data[f], b = function(k){ return p(f, k); };
-      var id = b('benchmark_id'), ar = num(b('active_return')), n = num(b('n_obs_relative'));
-      var beta = num(r[w+'.Benchmark.benchmark.estimate']);
-      var note = !b('status') && !id ? 'No result for this period' :
-        (!id ? 'No single benchmark fund' : (ar===null ? 'Benchmark history too short for this period' : ''));
-      var src = id || b('status');
+      var id = b('benchmark_id'), pst = b('status'), ar = pv(f, 'active_return'), n = pv(f, 'n_obs_relative');
+      var beta = statusIs(r[w+'.Benchmark.status'], 'ok') ? num(r[w+'.Benchmark.benchmark.estimate']) : null;
+      var note = !pst && !id ? 'No result for this period' :
+        (pst && pst.value!=='ok' ? 'Return figures: '+whyNot(pst.value) :
+        (!id ? 'No single benchmark fund' : (ar===null ? 'Benchmark history too short for this period' : '')));
+      var src = id || pst;
       h += '<tr'+(fundPick.indexOf(f)>=0?' class="picked"':'')+'><td class="eng">'+esc(f)+'</td><td>'+(id?esc(id.value):'—')+'</td>'+
-        '<td class="num">'+colored(ar, pp(ar))+'</td><td class="num">'+pct(num(b('tracking_error')))+'</td>'+
-        '<td class="num">'+dec(num(b('information_ratio')))+'</td><td class="num">'+dec(beta)+'</td>'+
+        '<td class="num">'+colored(ar, pp(ar))+'</td><td class="num">'+pct(pv(f, 'tracking_error'))+'</td>'+
+        '<td class="num">'+dec(pv(f, 'information_ratio'))+'</td><td class="num">'+dec(beta)+'</td>'+
         '<td class="num detail">'+(n===null?'—':n)+'</td>'+
         '<td>'+esc(note)+statusTag(src && src.data_status)+'</td></tr>';
     });
@@ -2524,7 +2547,7 @@ function renderFunds(){
     var day = (ser[f] = ser[f] || {})[r.date] = (ser[f][r.date] || {});
     day[m.slice(m.lastIndexOf('.')+1)] = v;
   });
-  var serFunds = shown.filter(function(f){ return ser[f]; });
+  var serFunds = shown.filter(function(f){ return ser[f] && fitOk(f); });
   if(anySeries){
     h += '<h3 class="eyebrow" style="margin-top:20px">Return over time</h3>';
     if(!serFunds.length){
