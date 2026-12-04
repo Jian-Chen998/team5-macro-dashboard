@@ -773,18 +773,18 @@ details.more[open] > summary{margin-bottom:12px}
 var OWNERS = {A:'Jian Chen', B:'Ruimin Yin', C:'Qiushi Song', D:'Haosen Zhang', E:'Damira Amanbekova', F:'Jingxin Wang'};
 var ENGINES = [
   {id:'erp', group:'long', name:'Equity risk premium', owner:'C', unit:'decimal',
-   source:'Shiller CAPE earnings yield minus FRED DGS10',
-   what:'Expected stock return over Treasuries.',
+   source:'Shiller CAPE earnings yield minus FRED DGS10: a CAPE yield-spread proxy, not a return forecast',
+   what:'A proxy for what stocks pay over Treasuries (CAPE yield spread).',
    low:'Stocks pay unusually little over bonds. Per the memo, equities may not compensate for their risk.',
    high:'Stocks pay unusually much over bonds.'},
   {id:'real_rate', group:'long', name:'Real interest rate', owner:'D', unit:'decimal',
-   source:'FRED DGS10 minus 12-month CPI inflation (CPIAUCSL); score over 36 months',
-   what:'Treasury yield after inflation.',
+   source:'FRED DGS10 (nominal) minus trailing 12-month CPI inflation (CPIAUCSL); score over 36 months',
+   what:'Treasury yield minus inflation over the past 12 months.',
    low:'Real rates are unusually low: borrowing is cheap.',
    high:'Real rates are unusually high. Per the memo, money is tight for corporate borrowers.'},
   {id:'breakeven', group:'long', name:'Expected inflation', owner:'D', unit:'decimal',
    source:'FRED DGS10 minus DFII10 (10-year TIPS)',
-   what:'Inflation the bond market expects.',
+   what:'Inflation priced in bonds; it also holds risk and liquidity premiums.',
    low:'Markets expect unusually low inflation.',
    high:'Markets expect unusually high inflation. The memo watches this for a shift in the macro regime.'},
   {id:'term_premium', group:'long', name:'Bond term premium', owner:'D', unit:'decimal',
@@ -816,10 +816,10 @@ var ENGINES = [
 var GROUPS = {long:'Long-term signals', short:'Short-term signals'};
 // How each signal is built (engines/macro_engines.py). years: the score's window, used in the percentile text.
 var METHOD = {
-  real_rate:   {years:3,  method:'10-year Treasury yield minus CPI inflation over the past 12 months (core CPI is also kept)', source:'FRED: DGS10, CPIAUCSL, CPILFESL', scored:'Past 3 years (the memo\'s 36-month bands)', updates:'Monthly, after the CPI release'},
-  breakeven:   {years:10, method:'10-year Treasury yield minus the 10-year TIPS yield', source:'FRED: DGS10, DFII10', scored:'Past 10 years', updates:'Every weekday (month to date)'},
+  real_rate:   {years:3,  method:'Nominal 10-year Treasury yield minus CPI inflation over the past 12 months (core CPI is also kept). It looks back: not the TIPS real yield', source:'FRED: DGS10, CPIAUCSL, CPILFESL', scored:'Past 3 years (the memo\'s 36-month bands)', updates:'Monthly, after the CPI release'},
+  breakeven:   {years:10, method:'10-year Treasury yield minus the 10-year TIPS yield. It also holds inflation risk and TIPS liquidity premiums, so it is not a pure inflation forecast', source:'FRED: DGS10, DFII10', scored:'Past 10 years', updates:'Every weekday (month to date)'},
   term_premium:{years:10, method:'10-year term premium from the Kim-Wright model', source:'FRED: THREEFYTP10', scored:'Past 10 years', updates:'Every weekday (month to date)'},
-  erp:         {years:10, method:'Earnings yield (1 ÷ Shiller CAPE) minus the 10-year Treasury yield', source:'Shiller CAPE; FRED: DGS10', scored:'Past 10 years', updates:'Every weekday for the yield; CAPE monthly'},
+  erp:         {years:10, method:'CAPE yield-spread proxy: earnings yield (1 ÷ Shiller CAPE) minus the 10-year Treasury yield. A proxy for the equity risk premium, not a return forecast', source:'Shiller CAPE; FRED: DGS10', scored:'Past 10 years', updates:'Every weekday for the yield; CAPE monthly'},
   volatility:  {years:10, method:'VIX, monthly average of daily closes', source:'FRED: VIXCLS', scored:'Past 10 years, against downside variation only (memo)', updates:'Every weekday (month to date)'},
   momentum:    {years:10, method:'US stock market total return over 12 months; scored on that return divided by its volatility (memo)', source:'French Data Library, US market (Team 1\'s source)', scored:'Past 10 years', updates:'Monthly, with a lag of about two months'},
   yield_curve: {years:10, method:'10-year minus 2-year Treasury yield; the 3-month moves of each yield give the curve regime', source:'FRED: DGS10, DGS2', scored:'Past 10 years', updates:'Every weekday (month to date)'},
@@ -2532,7 +2532,7 @@ function renderFunds(){
         .map(function(x){ return WINDOW_LABEL[x]||x; }).join(' and ')+'. Choose it under Period above to see the chart.</p>';
     } else {
       if(serFunds.indexOf(fundHistF)<0) fundHistF = serFunds[0];
-      h += '<p class="howto">Cumulative return above cash (the risk-free rate). The dashed line is the part the factor model explains: market, size, value and momentum for stock funds, the stock market alone for bond funds. The gap between the lines is what the fund did beyond those factors.</p>'+
+      h += '<p class="howto">Cumulative return above cash (the risk-free rate). The dashed line is the part the factor model explains: market, size, value and momentum for stock funds, the stock market alone for bond funds. The gap between the lines builds up the months the model did not explain. It is not the monthly alpha in the table above, which is the regression\'s average per month.</p>'+
         '<div class="toolbar noprint" style="margin-bottom:6px;align-items:center">'+sel('fundHist', 'Fund:', serFunds.map(function(f){ return [f, f]; }), fundHistF)+'</div>'+
         '<div class="legend"><span><i style="background:var(--ink);height:2px;width:16px;vertical-align:3px"></i>Fund</span>'+
         '<span><i style="background:var(--sug);height:2px;width:16px;vertical-align:3px"></i>Explained by the factors (dashed)</span></div>'+

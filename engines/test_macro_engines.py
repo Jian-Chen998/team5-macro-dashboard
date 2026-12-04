@@ -101,8 +101,8 @@ def write_macro(path, n=150, cpi_gap=None):
         rows.append([p, "THREEFYTP10", 0.005, "fred"])
         rows.append([p, "BAA10Y", 0.015 + 0.0002 * (i % 5), "fred"])
         rows.append([p, "SHILLER_CAPE", 30.0, "shiller_ie_data"])
-        rows.append([p, "FF_MKT_RF", 0.01 * ((i % 5) - 1), "french_ff5_mom"])
-        rows.append([p, "FF_RF", 0.002, "french_ff5_mom"])
+        rows.append([p, "FF_MKT_RF", 0.01 * ((i % 5) - 1), "french_ff3_factors"])
+        rows.append([p, "FF_RF", 0.002, "french_ff3_factors"])
     pd.DataFrame(rows, columns=["period", "series_id", "value", "source_id"]).to_csv(path, index=False)
     return ps
 

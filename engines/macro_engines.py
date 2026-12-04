@@ -200,7 +200,8 @@ def parse_french(zbytes):
         for src, sid in (("Mkt-RF", "FF_MKT_RF"), ("RF", "FF_RF")):
             v = float(row[src])
             if v > -99.99:
-                out.append([period, sid, v / 100.0, "french_ff5_mom"])
+                # Tagged by the file actually read: Fama-French three factors (F-F_Research_Data_Factors).
+                out.append([period, sid, v / 100.0, "french_ff3_factors"])
     if not out:
         raise EngineError("French file: no monthly rows found")
     return pd.DataFrame(out, columns=["period", "series_id", "value", "source_id"])
