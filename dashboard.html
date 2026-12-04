@@ -115,6 +115,7 @@ h1{font-size:24px;font-weight:650;letter-spacing:-.01em;margin:0}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:var(--surface)}
 .banner{padding:10px 14px;border-radius:10px;background:var(--high-band);margin:0 0 14px;display:none;font-size:13px}
 .banner.on{display:block}
+.banner.loadwarn{box-shadow:inset 3px 0 0 var(--high)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin:0 0 16px}
 .card h2{font-size:16px;font-weight:650;margin:0}
 .card .lede{color:var(--ink-2);margin:2px 0 14px;font-size:13px}
@@ -591,6 +592,7 @@ details.more[open] > summary{margin-bottom:12px}
 </nav>
 <div class="wrap">
   <div class="banner" id="demoBanner"><b>Layout preview.</b> Rows marked TEST use made-up numbers, not real market values.</div>
+  <div class="banner loadwarn" id="loadWarn" role="alert"></div>
 
   <section class="hero" aria-labelledby="heroQ">
     <div class="hero-text">
@@ -716,7 +718,7 @@ details.more[open] > summary{margin-bottom:12px}
       <button id="lookBtn" type="button" aria-pressed="false">Terminal view</button>
     </div>
     <p class="loadnote" id="loadNote" role="status" aria-live="polite"></p>
-    <p class="small">Loaded files and placeholder data stay in this browser tab only; nothing is uploaded. Reload the page to go back to the published data.</p>
+    <p class="small">Loaded files and placeholder data stay in this browser tab only; nothing is uploaded. Clear loaded data, or reloading the page, goes back to the published data.</p>
   </details>
 
   <section class="card" id="detailsCard">
@@ -827,10 +829,29 @@ var METHOD = {
 var HEADER = 'date,entity,metric,value,unit,release_id,data_status,validated';
 // mixed and hypothetical come from Team 2's reference and scenario records.
 var STATUS_VALUES = ['real','synthetic','placeholder','mixed','hypothetical'];
-var DEFAULT_CSV = HEADER + '\n' +
-  '2026-09-22,volatility,level,14.28,index,client_memo_2026-09-22,real,FALSE\n' +
-  '2026-09-22,volatility,z_score,-1.63,sd,client_memo_2026-09-22,real,FALSE\n' +
-  '2026-09-22,volatility,z_score_standard,-0.66,sd,client_memo_2026-09-22,real,FALSE\n';
+// A number written in full: digits with an optional sign, point and exponent. Nothing else is read as a
+// number: not "0.10oops", not "Infinity", not a blank (a blank stays missing).
+var NUMBER_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+function toNum(v){
+  if(typeof v==='number') return Number.isFinite(v) ? v : null;
+  if(typeof v!=='string' || !NUMBER_RE.test(v)) return null;
+  var n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+// The unit each signal measure must declare (engines/macro_engines.py). level and the changes use the
+// signal's own unit (ENGINES). A measure not listed here may have any unit.
+var SIGNAL_UNITS = {z_score:'sd', z_score_standard:'sd', percentile:'fraction', mtd_days:'days', level_core:'decimal',
+  chg_1m:'decimal', chg_3m_10y:'decimal', chg_3m_2y:'decimal', risk_adjusted_12m:'ratio', risk_adjusted_3m:'ratio'};
+// The unit of each Team 2 and Team 3 measure, as adapters/convert.py writes it. First match wins.
+var PANEL_UNITS = [
+  [/\.(status|status_reason|benchmark_id|change)$|^name$/, 'text'],
+  [/\.alpha\.estimate$|\.series\./, 'decimal_monthly'],
+  [/\.estimate$/, 'beta'], [/\.t_stat$/, 't'],
+  [/\.(r2|correlation|risk_share)$/, 'fraction'],
+  [/\.(nobs|proxy_obs|n_obs_relative)$/, 'count'],
+  [/\.(sharpe|sharpe_ci_low|sharpe_ci_high|information_ratio)$/, 'ratio'],
+  [/\.(weight|expected_return|volatility|vol_contribution|ann_return|ann_vol|active_return|tracking_error)$/, 'decimal']
+];
 // Placeholder values used only by the preview button. Not real data. Decimals, like Team 1's tables.
 var DEMO = {
   real_rate:{level:0.019,z:0.8,c3:0.002,c1:0.005}, breakeven:{level:0.023,z:0.1,c3:0.0,c1:-0.001},
@@ -840,7 +861,8 @@ var DEMO = {
 };
 
 // ---------- State ----------
-var rows = parseCSV(DEFAULT_CSV);
+// rows: what the page shows. published: the last complete set read from inputs/, which Clear goes back to.
+var rows = [], published = [];
 var demoOn = false;
 // Two fixed levels (Ron, 20 Nov 2026): beyond ±1 is a Watch, beyond ±1.5 an Alert, the memo's zones.
 // They are set in advance and never move with the results.
@@ -851,21 +873,58 @@ var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov',
 function refocus(sel){ var n = document.querySelector(sel); if(n) n.focus(); }
 function cssq(s){ return window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'); }
 
-function parseCSV(text){
-  var lines = text.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()!=='';});
-  if(!lines.length) return [];
-  var head = splitLine(lines[0]).map(function(h){return h.trim().toLowerCase();});
-  return lines.slice(1).map(function(l){
-    var c = splitLine(l), o = {};
-    head.forEach(function(h,i){o[h] = (c[i]||'').trim();});
+// Reads a data file and checks all of it. Any problem throws an Error whose message names the file and line,
+// so a caller can keep what the page already shows. A web server's HTML page (an error page sent with
+// status 200, say) fails the header check.
+function parseCSV(text, name){
+  name = name || 'The file';
+  var fail = function(why){ throw new Error(name+': '+why); };
+  var lines = String(text).replace(/^\uFEFF/, '').replace(/\r/g,'').split('\n');
+  var head = null, out = [];
+  lines.forEach(function(l, i){
+    if(l.trim()==='') return;
+    var c = splitLine(l);
+    if(!c) fail('line '+(i+1)+' has an unclosed quote.');
+    if(!head){
+      head = c.map(function(h){ return h.trim().toLowerCase(); });
+      var has = function(k){ return head.indexOf(k) >= 0; };
+      if(!(has('date') || has('period')) || !has('entity') || !has('metric') || !has('value'))
+        fail('this is not a data file for this page. Its first line should be '+HEADER+'.');
+      return;
+    }
+    if(c.length!==head.length) fail('line '+(i+1)+' has '+c.length+' values, but the header has '+head.length+'.');
+    var o = {};
+    head.forEach(function(h, j){ o[h] = c[j].trim(); });
     // Accept Team 1's names and our earlier ones: period (YYYY-MM) for date, data_version for release_id.
     o.date = o.date || o.period || '';
     o.release_id = o.release_id || o.data_version || '';
     var st = (o.data_status||'').toLowerCase();
     o.data_status = STATUS_VALUES.indexOf(st) >= 0 ? st : 'unknown';
-    return o;
+    var where = 'line '+(i+1)+' ('+o.entity+' '+o.metric+')';
+    if(o.date && !/^\d{4}-\d{2}(-\d{2})?$/.test(o.date)) fail(where+' has the date "'+o.date+'"; use YYYY-MM or YYYY-MM-DD.');
+    var unit = expectedUnit(o);
+    if(unit && o.unit!==unit) fail(where+' is in "'+(o.unit||'no unit')+'", but this page needs "'+unit+'".');
+    if(o.unit!=='text' && o.value!==''){
+      if(toNum(o.value)===null) fail(where+' has the value "'+o.value+'", which is not a number written in full.');
+      if(o.unit==='fraction' && o.metric==='percentile' && (+o.value < 0 || +o.value > 1)) fail(where+' has the percentile '+o.value+'; it must be between 0 and 1.');
+    }
+    var sig = ENGINES.some(function(e){ return e.id===o.entity; });
+    if(sig && !o.date) fail(where+' has no date.');
+    out.push(o);
   });
+  if(!head) fail('it is empty.');
+  return out;
 }
+// The unit a row must declare, or '' when any unit will do.
+function expectedUnit(o){
+  var e = ENGINES.filter(function(x){ return x.id===o.entity; })[0];
+  if(e) return ['level','chg_3m','chg_1y'].indexOf(o.metric) >= 0 ? e.unit : (SIGNAL_UNITS[o.metric] || '');
+  if(/^(alloc|fund)\//.test(o.entity||'')){
+    for(var i=0; i<PANEL_UNITS.length; i++) if(PANEL_UNITS[i][0].test(o.metric)) return PANEL_UNITS[i][1];
+  }
+  return '';
+}
+// One CSV line into its values; null when a quote is left open.
 function splitLine(l){
   var out=[], cur='', q=false;
   for(var i=0;i<l.length;i++){
@@ -874,6 +933,7 @@ function splitLine(l){
     else if(ch===',' && !q){ out.push(cur); cur=''; }
     else cur+=ch;
   }
+  if(q) return null;
   out.push(cur); return out;
 }
 
@@ -881,7 +941,7 @@ function splitLine(l){
 function latest(){
   var m = {};
   rows.forEach(function(r){
-    var v = parseFloat(r.value); if(isNaN(v)) return;
+    var v = toNum(r.value); if(v===null) return;
     var k = r.entity+'|'+r.metric;
     if(!m[k] || r.date >= m[k].date) m[k] = {date:r.date, value:v, unit:r.unit, release:r.release_id, status:r.data_status, validated:String(r.validated).toUpperCase()==='TRUE'};
   });
@@ -934,18 +994,22 @@ function prettyDate(d){
   return (p[2] ? (+p[2])+' ' : '') + mo[+p[1]-1] + ' ' + p[0];
 }
 
+// One reading per signal: its newest date with a level or a score. The score, level, changes, percentile
+// and labels all come from that date and release, never from an older month. When the newest month has a
+// level but no score, the score is left out (noScore) and the page says "Score unavailable".
 function state(e, m){
-  var z=get(m,e.id,'z_score'), lv=get(m,e.id,'level'), c3=get(m,e.id,'chg_3m'), c1=get(m,e.id,'chg_1y'), zs=get(m,e.id,'z_score_standard');
-  var head = z||lv||{}, mtd = get(m,e.id,'mtd_days');
-  // Extras count only when they belong to the same reading (same date) as the score.
-  var same = function(r){ return r && r.date===head.date ? r.value : undefined; };
-  var pct = same(get(m,e.id,'percentile')), c10 = same(get(m,e.id,'chg_3m_10y')), c2 = same(get(m,e.id,'chg_3m_2y'));
-  var o = {e:e, z:z&&z.value, lv:lv&&lv.value, c3:c3&&c3.value, c1:c1&&c1.value, zs:zs&&zs.value,
+  var z0 = get(m,e.id,'z_score'), lv0 = get(m,e.id,'level');
+  var head = z0 && (!lv0 || z0.date >= lv0.date) ? z0 : (lv0 || {});
+  var same = function(r){ return r && r.date===head.date && r.release===head.release ? r : undefined; };
+  var val = function(metric){ var r = same(get(m,e.id,metric)); return r ? r.value : undefined; };
+  var z = same(z0), lv = same(lv0), mtd = val('mtd_days');
+  var o = {e:e, z:z&&z.value, lv:lv&&lv.value, c3:val('chg_3m'), c1:val('chg_1y'), zs:val('z_score_standard'),
            unit:(lv&&lv.unit)||e.unit, date:head.date, release:head.release, status:head.status,
-           validated:!!(z&&z.validated), demo:false, pct:pct, c10:c10, c2:c2,
+           validated:!!(z ? z.validated : lv && lv.validated), demo:false, pct:val('percentile'), c10:val('chg_3m_10y'), c2:val('chg_3m_2y'),
            // A month-to-date reading: the average of this month's trading days so far, not yet final.
-           mtd: (mtd && mtd.date===head.date) ? mtd.value : undefined};
-  if(o.z===undefined && demoOn && DEMO[e.id]){
+           mtd:mtd};
+  o.noScore = o.z===undefined && o.lv!==undefined;
+  if(o.z===undefined && o.lv===undefined && demoOn && DEMO[e.id]){
     var d = DEMO[e.id];
     o.z=d.z; o.lv=d.level; o.c3=d.c3; o.c1=d.c1; o.unit=e.unit; o.date=''; o.release='preview'; o.status='placeholder'; o.demo=true;
   }
@@ -961,6 +1025,7 @@ function render(){
   var shown = st.filter(function(s){return s.z!==undefined;});
   var real = shown.filter(function(s){return s.status==='real';});
   var notReal = shown.filter(function(s){return s.status!=='real';});
+  var noScore = st.filter(function(s){ return s.noScore && s.status==='real'; });
 
   document.getElementById('demoBanner').className = 'banner' + (demoOn?' on':'');
   var dates = real.map(function(s){return s.date;}).filter(Boolean).sort();
@@ -994,7 +1059,9 @@ function render(){
     '<span class="tk"><b>Long-term:</b> '+esc(hzText('long'))+'</span>'+
     '<span class="tk"><b>Short-term:</b> '+esc(hzText('short'))+'</span>';
   var rel = real.map(function(s){ return s.release; }).filter(Boolean).sort();
-  var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far; the others are waiting for data.' : '';
+  var gap = noScore.map(function(s){ return SHORT[s.e.id]+': score unavailable for '+monthName(s.date.slice(0,7)); });
+  var cov = real.length < ENGINES.length ? 'Based on '+real.length+' of '+ENGINES.length+' signals so far.'+
+    (gap.length ? ' '+gap.join('. ')+'.' : '')+(real.length+noScore.length < ENGINES.length ? ' The others are waiting for data.' : '') : '';
   // The version stays on one line, so a narrow screen never splits it.
   if(rel.length) cov += (cov ? ' ' : '')+'<span class="nw">Version '+esc(rel[rel.length-1])+'.</span>';
   if(notReal.length) cov += ' '+notReal.length+' '+(notReal.length===1?'row uses':'rows use')+' test or placeholder data and '+(notReal.length===1?'is':'are')+' left out.';
@@ -1034,15 +1101,17 @@ function render(){
       var has = s.z!==undefined, zn = has ? zone(s.z) : 'none', b = has && s.status==='real' ? baseRate(s.e.id) : null;
       var lag = has ? lagText(s.date, newest) : '';
       // A date only when the signal is behind the newest data; the others share the date in the answer above.
-      var when = has && s.date && lag ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+' · '+lag : '';
+      var when = has && s.date && lag ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date))+' · '+lag :
+        (s.noScore ? (s.date.length===7 ? monthName(s.date) : dayMonth(s.date)) : '');
       // The score change since the month before. A move of 0.5 or more is marked, so small noise does not look like news.
       var mv = has && s.status==='real' ? monthMove(s.e.id) : null, d = mv ? Math.round(mv.d*100)/100 : 0, big = !!mv && Math.abs(mv.d) >= 0.5;
       var chg = mv ? (d > 0 ? '▲ ' : (d < 0 ? '▼ ' : ''))+zfmt(d)+' since '+MONTHS[+mv.from.month.slice(5,7)-1]+(big ? ' · big move' : '') : '';
-      var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') : '';
+      var tip = has ? firstSentence(meaning(s.e, s.z))+(b ? ' Beyond ±1 in '+Math.round(b.w*100)+'% and beyond ±1.5 in '+Math.round(b.a*100)+'% of the past '+b.n+' months.' : '') :
+        (s.noScore ? 'The newest month has a level but no score.' : '');
       return '<a class="dk-cell z-'+zn+'" href="?signal='+s.e.id+'#chartCard" data-open="'+s.e.id+'"'+(tip ? ' title="'+esc(tip)+'"' : '')+'>'+
         '<span class="dk-head"><span class="dk-name">'+esc(SHORT[s.e.id])+'</span><span class="dk-when">'+esc(when)+'</span></span>'+
         '<span class="dk-score">'+(has ? zfmt(s.z) : '—')+(has && s.status!=='real' ? ' <span class="flag">TEST</span>' : '')+'</span>'+
-        (has ? '' : '<span class="dk-label">No data yet</span>')+
+        (has ? '' : '<span class="dk-label">'+(s.noScore ? 'Score unavailable' : 'No data yet')+'</span>')+
         '<span class="dk-foot">'+(has ? '<span class="dk-tag t-'+zn+'">'+TAG[zn]+'</span>' : '<span></span>')+'<span class="dk-arrow" aria-hidden="true">&rarr;</span></span>'+
         '<span class="dk-chg'+(big ? ' big' : '')+'">'+esc(chg)+'</span></a>';
     }).join('');
@@ -1061,7 +1130,8 @@ function render(){
           Math.round(100*erpK.filter(function(p){ return epSide==='low' ? p.v < -ALERT : p.v > ALERT; }).length/erpK.length)+'% of months'+
           (epSide==='low' && erpK.length===120 ? ', a decade in which US stocks rose strongly.' : '.')
         : 'The bond term premium is '+INWORDS[zone(tp.z)]+', and the equity risk premium is '+INWORDS[zone(ep.z)]+'.')
-    : 'Waiting for data on these two signals.';
+    : (tp.noScore || ep.noScore ? 'Score unavailable for the latest month of '+(tp.noScore && ep.noScore ? 'both signals' : 'the '+SHORT[(tp.noScore ? tp : ep).e.id].toLowerCase())+'.'
+                               : 'Waiting for data on these two signals.');
   drawKey();
 
   if(!histUser){
@@ -1075,7 +1145,8 @@ function render(){
   renderLogCheck();
 
   // The memo's combined warning today, at the end of the Over time text.
-  document.getElementById('jointNow').textContent = vol.z===undefined || cr.z===undefined ? 'Now: waiting for data.' :
+  document.getElementById('jointNow').textContent = vol.z===undefined || cr.z===undefined
+    ? (vol.noScore || cr.noScore ? 'Now: unknown; the latest month has no score.' : 'Now: waiting for data.') :
     'Now: '+(vol.z < -CUT && cr.z < -CUT ? 'on' : 'off')+'.'+(jointReady ? '' : ' Test data, not a real signal.');
   renderAllocation();
   renderFunds();
@@ -1109,7 +1180,7 @@ function pctText(p, id){
   return p >= 0.5 ? 'Higher than '+Math.round(p*100)+'% of '+span : 'Lower than '+Math.round((1-p)*100)+'% of '+span;
 }
 // One score per month for a signal. A full-month reading wins over a dated one in the same month
-// (a dated row is a month-to-date reading, or the memo's example), so each month counts once.
+// (a dated row is a month-to-date reading), so each month counts once.
 function monthlyZ(id){
   var b = {};
   series(id, 'z_score').forEach(function(p){
@@ -1203,11 +1274,11 @@ function renderTable(st){
   Object.keys(GROUPS).forEach(function(g){
     html += '<tr class="grouprow"><td colspan="8">'+GROUPS[g]+'</td></tr>';
     st.filter(function(s){return s.e.group===g;}).forEach(function(s){
-      var has = s.z!==undefined, zn = has ? zone(s.z) : '';
+      var has = s.z!==undefined, zn = has ? zone(s.z) : '', any = has || s.noScore;
       var mv = has && s.status==='real' ? monthMove(s.e.id) : null;
-      var review = !has ? '' : (s.mtd!==undefined
+      var review = !any ? '' : (s.mtd!==undefined
             ? '<span class="small">Provisional: average of '+s.mtd+' trading days through '+esc(prettyDate(s.date))+'; final at month end.</span>' : '') +
-          (!has ? '' : (s.status==='real'
+          (!any ? '' : (s.status==='real'
             ? '<span class="small review'+(s.validated?' ok':'')+'">'+(s.validated?'Checked by Team 4':'Pending review')+'</span>'
             : '<span class="small"><span class="flag">TEST</span> '+STATUS_LABEL[s.status||'unknown']+' data, not a real reading</span>'));
       html += '<tr><td class="eng">'+s.e.name+'<span class="small">'+s.e.what+'</span>'+
@@ -1215,15 +1286,15 @@ function renderTable(st){
         (s.zs!==undefined ? '<span class="small detail">Usual (non-downside) score: '+zfmt(s.zs)+'</span>' : '')+'</td>'+
         '<td class="num">'+fmtLevel(s.lv, s.unit)+
           (s.mtd!==undefined ? '<span class="small mtd" title="Average of '+s.mtd+' trading days this month, through '+esc(prettyDate(s.date))+'. Final at month end.">MTD to '+esc(dayMonth(s.date))+'</span>'
-                             : (has && s.date ? '<span class="small asof" title="Data date of this reading">'+esc(prettyDate(s.date))+'</span>' : ''))+
-          (has && lagText(s.date, newest) ? '<span class="small">'+esc(lagText(s.date, newest))+'</span>' : '')+'</td>'+
+                             : (any && s.date ? '<span class="small asof" title="Data date of this reading">'+esc(prettyDate(s.date))+'</span>' : ''))+
+          (any && lagText(s.date, newest) ? '<span class="small">'+esc(lagText(s.date, newest))+'</span>' : '')+'</td>'+
         '<td class="num">'+(has?'<b>'+zfmt(s.z)+'</b>':'—')+
           (mv ? '<span class="small" title="Score change from '+esc(monthName(mv.from.month))+'">'+colored(mv.d, sign(mv.d)+Math.abs(mv.d).toFixed(2))+' vs '+MONTHS[+mv.from.month.slice(5,7)-1]+'</span>' : '')+'</td>'+
         '<td class="num">'+(function(){ var b = has && s.status==='real' ? baseRate(s.e.id) : null;
           return b ? Math.round(b.w*100)+'% / '+Math.round(b.a*100)+'%' : '—'; })()+'</td>'+
         '<td class="num">'+fmtChg(s.c3, s.unit)+'</td><td class="num">'+fmtChg(s.c1, s.unit)+'</td>'+
         '<td>'+(has?'<span class="reading '+zn+'"><i></i>'+zoneLabel(s.z)+'</span>'+
-          (s.pct!==undefined && s.status==='real' ? '<span class="small">'+esc(pctText(s.pct, s.e.id))+'</span>' : ''):'<span class="small">No data yet</span>')+'</td>'+
+          (s.pct!==undefined && s.status==='real' ? '<span class="small">'+esc(pctText(s.pct, s.e.id))+'</span>' : ''):'<span class="small">'+(s.noScore ? 'Score unavailable' : 'No data yet')+'</span>')+'</td>'+
         '<td class="meaning">'+(has?esc(meaning(s.e, s.z)):'')+
           (has && s.e.id==='yield_curve' && s.status==='real' && s.c10!==undefined ? '<span class="small">'+esc(curveRegime(s.c10, s.c2))+'</span>' : '')+review+'</td></tr>';
     });
@@ -1695,8 +1766,8 @@ function series(id, metric){
   var by = {};
   rows.forEach(function(r){
     if(r.entity!==id || r.metric!==metric || !r.date) return;
-    var v = parseFloat(r.value), t = toTime(r.date);
-    if(isNaN(v) || isNaN(t)) return;
+    var v = toNum(r.value), t = toTime(r.date);
+    if(v===null || isNaN(t)) return;
     // Same date sent twice: the later row wins, as in latest().
     by[r.date] = {date:r.date, t:t, v:v, status:r.data_status, unit:r.unit};
   });
@@ -2131,7 +2202,7 @@ function projectRows(prefix){
   });
   return byEntity;
 }
-function num(row){ var v = row ? parseFloat(row.value) : NaN; return isNaN(v) ? null : v; }
+function num(row){ return row ? toNum(row.value) : null; }
 function pct(v){ return v===null ? '—' : (v<0?'−':'')+(Math.abs(v)*100).toFixed(2)+'%'; }
 function pp(v){ return v===null ? '—' : sign(v)+(Math.abs(v)*100).toFixed(2)+' pp'; }
 function dec(v, d){ return v===null ? '—' : (v<0?'−':'')+Math.abs(v).toFixed(d===undefined?2:d); }
@@ -2448,8 +2519,8 @@ function renderFunds(){
     if(m.indexOf('.series.')<0 || (r.entity||'').indexOf('fund/')!==0) return;
     anySeries = true;
     if(m.indexOf(w+'.series.')!==0) return;
-    var f = r.entity.slice(5), v = parseFloat(r.value);
-    if(isNaN(v)) return;
+    var f = r.entity.slice(5), v = toNum(r.value);
+    if(v===null) return;
     var day = (ser[f] = ser[f] || {})[r.date] = (ser[f][r.date] || {});
     day[m.slice(m.lastIndexOf('.')+1)] = v;
   });
@@ -2546,19 +2617,20 @@ document.getElementById('detailBtn').addEventListener('click', function(){
   this.classList.toggle('on', on); this.setAttribute('aria-pressed', on);
   this.textContent = on ? 'Hide sources and details' : 'Show sources and details';
 });
-// Load data files. Team 2 (alloc/...) and Team 3 (fund/...) results replace everything their panel held,
-// sample included, so results from two files never mix. Signal rows are added as before: for the same
-// signal, month and measure, the row loaded last wins. Any problem: nothing changes and the note says why.
+// Load data files. Every chosen file is read and checked first; only a complete, valid set changes the page,
+// in one step. Team 2 (alloc/...) and Team 3 (fund/...) results replace everything their panel held, sample
+// included, and a signal file replaces everything the page held for that signal, so two runs never mix.
+// Any problem: nothing changes and the note says why.
 var DATASETS = [
   {prefix:'alloc/', team:'Team 2', panel:'Asset allocation', card:'allocCard'},
   {prefix:'fund/', team:'Team 3', panel:'Fund report cards', card:'fundCard'}
 ];
-// Datasets loaded by hand. The page's own sample or published file must not be added on top of them later.
-var userSets = {};
+// Datasets and signals loaded by hand. The page's own sample or published files must not replace them later.
+var userSets = {}, userSigs = {};
 function hasPrefix(r, p){ return (r.entity||'').indexOf(p)===0; }
 function rowsText(n){ return n+(n===1 ? ' row' : ' rows'); }
 function setLoadNote(ok, text){
-  document.getElementById('loadNote').innerHTML = text ? '<b>'+(ok ? 'Loaded.' : 'Not loaded.')+'</b> '+esc(text) : '';
+  document.getElementById('loadNote').innerHTML = !text ? '' : (ok===null ? '' : '<b>'+(ok ? 'Loaded.' : 'Not loaded.')+'</b> ')+esc(text);
 }
 // Why a team's rows cannot be shown, or '' when they can. Same needs as renderAllocation and renderFunds.
 function datasetProblem(d, list){
@@ -2572,24 +2644,30 @@ function datasetProblem(d, list){
 }
 function applyFiles(got){
   var ids = ENGINES.map(function(e){ return e.id; });
-  var sets = {}, sig = [], sigIds = {}, other = 0, bad = '';
+  var sets = {}, sig = {}, sigFrom = {}, other = 0, bad = '';
   got.forEach(function(g){
     if(bad) return;
-    if(!g.rows){ bad = 'Could not read '+g.name+'.'; return; }
+    if(!g.rows){ bad = 'Could not read '+g.name+': '+g.why.replace(/\.$/, '')+'.'; return; }
     var mine = {}, hit = 0;
     g.rows.forEach(function(r){
       var d = DATASETS.filter(function(x){ return hasPrefix(r, x.prefix); })[0];
-      if(d){ (mine[d.prefix] = mine[d.prefix] || []).push(r); hit++; }
-      else if(ids.indexOf(r.entity)>=0){ sig.push(r); sigIds[r.entity] = 1; hit++; }
+      var k = d ? d.prefix : (ids.indexOf(r.entity)>=0 ? r.entity : '');
+      if(k){ (mine[k] = mine[k] || []).push(r); hit++; }
       else other++;
     });
     if(!hit){ bad = g.name+' has no rows this page can use. Each row needs date, entity, metric and value; the Download CSV template button shows the format.'; return; }
-    DATASETS.forEach(function(d){
-      if(bad || !mine[d.prefix]) return;
-      if(sets[d.prefix]){ bad = d.team+'\'s results are in both '+sets[d.prefix].name+' and '+g.name+'. Load one file per team.'; return; }
-      var why = datasetProblem(d, mine[d.prefix]);
+    // One file per team or signal, each from one release.
+    Object.keys(mine).forEach(function(k){
+      if(bad) return;
+      var d = DATASETS.filter(function(x){ return x.prefix===k; })[0], what = d ? d.team+'\'s results' : SHORT[k];
+      var from = d ? (sets[k] && sets[k].name) : sigFrom[k];
+      if(from){ bad = 'Rows for '+what+' are in both '+from+' and '+g.name+'. Load one file per '+(d ? 'team' : 'signal')+'.'; return; }
+      var rel = {}; mine[k].forEach(function(r){ rel[r.release_id || 'none'] = 1; });
+      if(Object.keys(rel).length > 1){ bad = g.name+' mixes releases for '+what+' ('+Object.keys(rel).sort().join(', ')+'). Load one run at a time.'; return; }
+      if(!d){ sig[k] = mine[k]; sigFrom[k] = g.name; return; }
+      var why = datasetProblem(d, mine[k]);
       if(why){ bad = g.name+' cannot replace '+d.team+'\'s results: '+why+'.'; return; }
-      sets[d.prefix] = {name:g.name, rows:mine[d.prefix]};
+      sets[k] = {name:g.name, rows:mine[k]};
     });
   });
   if(bad){ setLoadNote(false, bad+' Nothing was changed.'); return; }
@@ -2609,10 +2687,13 @@ function applyFiles(got){
   // Choices made for the old results may not exist in the new ones: start each replaced panel fresh.
   if(sets['alloc/']){ allocL = 'reference'; allocR = 'baseline_solution'; allocPrev = {}; frontierCache = null; }
   if(sets['fund/']){ fundWindow = null; fundType = 'all'; fundSort = 'name'; fundPick = []; fundHistF = null; fundSeriesCache = null; }
-  if(sig.length){
-    rows = rows.concat(sig);
-    var names = ENGINES.filter(function(e){ return sigIds[e.id]; }).map(function(e){ return e.name; });
-    said.push('Signals: '+rowsText(sig.length)+' added ('+(names.length > 3 ? names.length+' signals' : names.join(', '))+').');
+  var sigIds = Object.keys(sig);
+  if(sigIds.length){
+    var n = 0;
+    rows = rows.filter(function(r){ return !sig[r.entity]; });
+    sigIds.forEach(function(id){ rows = rows.concat(sig[id]); n += sig[id].length; userSigs[id] = true; });
+    var names = ENGINES.filter(function(e){ return sig[e.id]; }).map(function(e){ return e.name; });
+    said.push('Signals: '+rowsText(n)+' loaded, in place of what the page held for '+(names.length > 3 ? names.length+' signals' : names.join(', '))+'.');
   }
   if(other) said.push(rowsText(other)+' matched no signal or panel and '+(other===1 ? 'was' : 'were')+' left out.');
   render();
@@ -2621,21 +2702,37 @@ function applyFiles(got){
   open.forEach(function(id){ var f = document.querySelector('#'+id+' > details.fold'); if(f) f.open = true; });
   if(open.length) document.getElementById(open[0]).scrollIntoView({block:'start', behavior: REDUCED ? 'auto' : 'smooth'});
 }
+// Each read ends once (read, failed or stopped); applyFiles runs when every chosen file has ended.
 document.getElementById('csvFiles').addEventListener('change', function(ev){
   var files = Array.prototype.slice.call(ev.target.files), got = [], pending = files.length;
+  ev.target.value = '';
   files.forEach(function(f, i){
-    var r = new FileReader();
-    var done = function(list){ got[i] = {name:f.name, rows:list}; if(--pending===0) applyFiles(got); };
-    r.onload = function(){ done(parseCSV(String(r.result))); };
-    r.onerror = function(){ done(null); };
+    var r = new FileReader(), ended = false;
+    var done = function(list, why){
+      if(ended) return;
+      ended = true; got[i] = {name:f.name, rows:list, why:why};
+      if(--pending===0) applyFiles(got);
+    };
+    r.onload = function(){
+      try{ done(parseCSV(String(r.result), f.name)); }
+      catch(err){ done(null, err.message.slice(f.name.length+2)); }
+    };
+    r.onerror = function(){ done(null, 'the browser could not read it'); };
+    r.onabort = function(){ done(null, 'reading it was stopped'); };
     r.readAsText(f);
   });
-  ev.target.value = '';
 });
 document.getElementById('demoBtn').addEventListener('click', function(){
   demoOn = !demoOn; this.classList.toggle('on', demoOn); this.setAttribute('aria-pressed', demoOn); render();
 });
-document.getElementById('clearBtn').addEventListener('click', function(){ rows = parseCSV(DEFAULT_CSV); setLoadNote(); render(); });
+// Clear goes back to the published data: files loaded by hand are dropped and each panel starts fresh.
+document.getElementById('clearBtn').addEventListener('click', function(){
+  rows = published.slice(); userSets = {}; userSigs = {};
+  allocL = 'reference'; allocR = 'baseline_solution'; allocPrev = {}; frontierCache = null;
+  fundWindow = null; fundType = 'all'; fundSort = 'name'; fundPick = []; fundHistF = null; fundSeriesCache = null;
+  setLoadNote(null, published.length ? 'Back to the published data.' : 'Nothing is loaded.');
+  render();
+});
 document.getElementById('tplBtn').addEventListener('click', function(){
   var ex = HEADER+'\n'+
     '2026-09,real_rate,level,0.0185,decimal,data_v1.0,real,FALSE\n'+
@@ -2648,8 +2745,10 @@ document.getElementById('expBtn').addEventListener('click', function(){
   var m = latest(), out = ['signal,today,unit,score,chg_3m,chg_1y,reading,what_it_means,data_status,checked_by_team4,date,release_id,levels'];
   var q = function(s){ return '"'+String(s).replace(/"/g,'""')+'"'; };
   ENGINES.forEach(function(e){
-    var s = state(e,m); if(s.z===undefined) return;
-    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,zoneLabel(s.z),q(meaning(e,s.z)),s.status,s.validated,s.date,s.release,q('Watch beyond ±1; Alert beyond ±1.5')].join(','));
+    // The same reading as on the page: one date for every column; a level without a score says so.
+    var s = state(e,m); if(s.z===undefined && !s.noScore) return;
+    var none = s.z===undefined;
+    out.push([q(e.name),s.lv===undefined?'':s.lv,s.unit,none?'':s.z,s.c3===undefined?'':s.c3,s.c1===undefined?'':s.c1,none?'Score unavailable':zoneLabel(s.z),q(none?'':meaning(e,s.z)),s.status,s.validated,s.date,s.release,q('Watch beyond ±1; Alert beyond ±1.5')].join(','));
   });
   download('dashboard_export.csv', out.join('\n')+'\n');
 });
@@ -2666,19 +2765,61 @@ render();
 // An older link to the heatmap opens the snapshot's Over time view.
 if(location.hash==='#heatCard') setDeskView('over');
 
-// When served from a web address (e.g. GitHub Pages), read inputs/<engine id>.csv automatically.
+// When served from a web address (e.g. GitHub Pages), read the published files in inputs/ automatically.
 // Opened as a local file, browsers block this, so the "Load data files" button is used instead.
-// Team 2 and Team 3: their real files if published; otherwise the illustrative samples, tagged "Not a client result".
+// The eight signal files are one set: all must be read, pass every check and share one release, or none is
+// shown and the warning at the top says why (an update half done would otherwise mix two days' data).
+// Team 2 and Team 3: their real files if published. Only when a file does not exist (HTTP 404) does the panel
+// show the illustrative sample, tagged "Not a client result"; a file that exists but fails a check is reported.
+var loadProblems = [];
+function showLoadWarning(text){
+  loadProblems.push(text);
+  var n = document.getElementById('loadWarn');
+  n.innerHTML = '<b>Some published data could not be loaded.</b> '+loadProblems.map(esc).join(' ')+' Reload the page to try again.';
+  n.classList.add('on');
+}
 if(/^https?:$/.test(location.protocol)){
   var grab = function(path){
-    return fetch(path, {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; });
+    return fetch(path, {cache:'no-store'}).then(function(r){
+      if(!r.ok) return {name:path, status:r.status, why:'the server answered HTTP '+r.status};
+      return r.text().then(function(t){ return {name:path, text:t}; });
+    }, function(){ return {name:path, why:'the request failed'}; });
   };
-  var addRows = function(t){ if(t){ rows = rows.concat(parseCSV(t)); render(); } };
-  ENGINES.forEach(function(e){ grab('inputs/'+e.id+'.csv').then(addRows); });
+  // One fetched file's rows, all checked; only: the one signal a signal file may hold.
+  var readFetched = function(f, only){
+    if(f.why) throw new Error(f.name+': '+f.why+'.');
+    var list = parseCSV(f.text, f.name);
+    if(only && list.some(function(r){ return r.entity!==only; })) throw new Error(f.name+' has rows for another signal.');
+    var rel = {}; list.forEach(function(r){ rel[r.release_id || 'none'] = 1; });
+    if(Object.keys(rel).length > 1) throw new Error(f.name+' mixes releases ('+Object.keys(rel).sort().join(', ')+').');
+    return {rows:list, release:Object.keys(rel)[0]};
+  };
+  Promise.all(ENGINES.map(function(e){ return grab('inputs/'+e.id+'.csv'); })).then(function(files){
+    var got = [], rel = {};
+    try{
+      files.forEach(function(f, i){ var one = readFetched(f, ENGINES[i].id); got = got.concat(one.rows); if(one.release) rel[one.release] = 1; });
+      if(Object.keys(rel).length > 1) throw new Error('The signal files come from different data versions ('+Object.keys(rel).sort().join(', ')+'), as during an update.');
+    }catch(err){ showLoadWarning(err.message+' No signal is shown, rather than an incomplete or mixed set.'); render(); return; }
+    published = published.concat(got);
+    // Signals loaded by hand in the meantime keep what was loaded.
+    rows = rows.concat(got.filter(function(r){ return !userSigs[r.entity]; }));
+    render();
+  });
   // A panel already filled from Load data files keeps what was loaded.
-  [['allocation','alloc/'], ['funds','fund/']].forEach(function(x){
-    grab('inputs/'+x[0]+'.csv').then(function(t){ return t || grab('inputs/samples/'+x[0]+'_sample.csv'); })
-      .then(function(t){ if(!userSets[x[1]]) addRows(t); });
+  DATASETS.forEach(function(d){
+    var base = d.prefix==='alloc/' ? 'allocation' : 'funds';
+    grab('inputs/'+base+'.csv').then(function(f){ return f.status===404 ? grab('inputs/samples/'+base+'_sample.csv') : f; }).then(function(f){
+      var list;
+      try{
+        list = readFetched(f).rows.filter(function(r){ return hasPrefix(r, d.prefix); });
+        var why = list.length ? datasetProblem(d, list) : 'it has no '+d.team+' rows';
+        if(why) throw new Error(f.name+': '+why+'.');
+      }catch(err){ showLoadWarning(d.panel+': '+err.message); return; }
+      published = published.concat(list);
+      if(userSets[d.prefix]) return;
+      rows = rows.filter(function(r){ return !hasPrefix(r, d.prefix); }).concat(list);
+      render();
+    });
   });
 }
 </script>
