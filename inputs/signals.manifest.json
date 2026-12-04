@@ -1,0 +1,339 @@
+{
+ "format": "team5-signals/1",
+ "release_id": "public_2026-12-04",
+ "build_id": "8affeeaef231",
+ "fingerprint": "8affeeaef23108ab35d27f7f095465b025c202222c3b0aa1f043610b8cab9372",
+ "built_at_utc": "2026-12-04T00:46:21Z",
+ "code": {
+  "engine": "macro_engines.py",
+  "engine_sha256": "832ca854265a0de0e847c3647ce92ace67c460861e6b97eaa20ab8fd2efa6f38",
+  "git_commit": "79eb2c41914b3304e5ade47e4150a14a411947d5",
+  "changed_since_commit": false,
+  "python": "3.12.16",
+  "pandas": "3.1.2"
+ },
+ "run": {
+  "run_id": "47238503365",
+  "run_attempt": "1",
+  "repository": "Jian-Chen998/team5-macro-dashboard",
+  "workflow": "Refresh signals",
+  "event": "push"
+ },
+ "options": {
+  "public": true,
+  "month_to_date": true,
+  "team1_release": null
+ },
+ "inputs": {
+  "macro_monthly": {
+   "name": "macro_monthly.csv",
+   "sha256": "3d8bf01ed0003d20f63ee2af10fe3af6468700d097655d7ab0dcd81f81ad2d38",
+   "bytes": 377819
+  },
+  "macro_mtd": {
+   "name": "macro_mtd.csv",
+   "sha256": "84cc067391ece35eb35b77739f6321a6e7cd7f69b0ba4e92c390550b2a1eb9d7",
+   "bytes": 624
+  }
+ },
+ "pull": {
+  "pulled_on": "2026-12-04",
+  "release_id": "public_2026-12-04",
+  "sources": {
+   "fred": [
+    "DGS10",
+    "DGS2",
+    "DFII10",
+    "CPIAUCSL",
+    "CPILFESL",
+    "VIXCLS",
+    "THREEFYTP10",
+    "BAA10Y",
+    "BAMLH0A0HYM2",
+    "BAMLC0A0CM"
+   ],
+   "shiller": "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/249997aa-1eef-4237-93ec-2d319f7881ab/ie_data.xls?ver=1794837439406",
+   "french": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip"
+  },
+  "files": {
+   "fred_DGS10.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10",
+    "retrieved_at_utc": "2026-12-04T00:46:18Z",
+    "sha256": "945091fd1dbe55ddd5c91de96abe08c753b6c6fc51d74c0bd29ffa5701517b39",
+    "bytes": 269611
+   },
+   "fred_DGS2.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "0c7bc87cae879e0eea6ecffc22ac193c126e54417bbeb06ccd120c5ac8856cdf",
+    "bytes": 209784
+   },
+   "fred_DFII10.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "fe0781e2e76397ec5a08fd790c67e8aa86ef71da1c025ad1b45ba2a2927392c9",
+    "bytes": 99791
+   },
+   "fred_CPIAUCSL.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "c9be2d4909ffd28d91f07df5d113151b0fe7ba602144ee6fd453d3bc8426efde",
+    "bytes": 17782
+   },
+   "fred_CPILFESL.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPILFESL",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "b9f2504703e841cc721242ffab7c638f2e26a97baec9783502c8b606e352f58c",
+    "bytes": 15622
+   },
+   "fred_VIXCLS.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "6cf8af68d19c4d5ca8db2585611f7adc2270e99a89003ddadaaa4afdba75d98d",
+    "bytes": 162190
+   },
+   "fred_THREEFYTP10.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=THREEFYTP10",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "bb830d979d9e723a0fa7dc35a80bd4bb78c9fcf3bcf87c4936cda1430ad7c6a5",
+    "bytes": 172009
+   },
+   "fred_BAA10Y.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "e3d36a6c16c86ce7610b7125e090be339d6425edabc5616ae074f3eb726b66ce",
+    "bytes": 169040
+   },
+   "fred_BAMLH0A0HYM2.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "641ffd152632007cf9faa0d68b9773666f1998f3a1e8178d10a89ffb0884d3c1",
+    "bytes": 12702
+   },
+   "fred_BAMLC0A0CM.csv": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLC0A0CM",
+    "retrieved_at_utc": "2026-12-04T00:46:19Z",
+    "sha256": "4a47d98094a71993c2260b42f6860cf2e2bd159f50caec35742171d31bf3b07e",
+    "bytes": 12696
+   },
+   "shiller_ie_data.xls": {
+    "url": "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/249997aa-1eef-4237-93ec-2d319f7881ab/ie_data.xls?ver=1794837439406",
+    "retrieved_at_utc": "2026-12-04T00:46:20Z",
+    "sha256": "89c5c210ae1ddd9b22bd2ad1d732ace653675060babf29891d7bd54526f506d7",
+    "bytes": 1666048
+   },
+   "french_factors.zip": {
+    "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
+    "retrieved_at_utc": "2026-12-04T00:46:20Z",
+    "sha256": "b03d39e4bb253dda0f14893db3b78e64b40b8d6549a0fc0fd4111dae84c98618",
+    "bytes": 13078
+   }
+  },
+  "series": {
+   "DGS10": {
+    "file": "fred_DGS10.csv",
+    "frequency": "daily",
+    "first": "1962-01-02",
+    "last": "2026-12-02",
+    "count": 16214,
+    "last_full_month": "2026-11"
+   },
+   "DGS2": {
+    "file": "fred_DGS2.csv",
+    "frequency": "daily",
+    "first": "1976-06-01",
+    "last": "2026-12-02",
+    "count": 12622,
+    "last_full_month": "2026-11"
+   },
+   "DFII10": {
+    "file": "fred_DFII10.csv",
+    "frequency": "daily",
+    "first": "2003-01-02",
+    "last": "2026-12-02",
+    "count": 5983,
+    "last_full_month": "2026-11"
+   },
+   "CPIAUCSL": {
+    "file": "fred_CPIAUCSL.csv",
+    "frequency": "monthly",
+    "first": "1947-01-01",
+    "last": "2026-10-01",
+    "count": 957,
+    "last_full_month": "2026-10"
+   },
+   "CPILFESL": {
+    "file": "fred_CPILFESL.csv",
+    "frequency": "monthly",
+    "first": "1957-01-01",
+    "last": "2026-10-01",
+    "count": 837,
+    "last_full_month": "2026-10"
+   },
+   "VIXCLS": {
+    "file": "fred_VIXCLS.csv",
+    "frequency": "daily",
+    "first": "1990-01-02",
+    "last": "2026-12-02",
+    "count": 9330,
+    "last_full_month": "2026-11"
+   },
+   "THREEFYTP10": {
+    "file": "fred_THREEFYTP10.csv",
+    "frequency": "daily",
+    "first": "1990-01-02",
+    "last": "2026-11-27",
+    "count": 9212,
+    "last_full_month": "2026-11"
+   },
+   "BAA10Y": {
+    "file": "fred_BAA10Y.csv",
+    "frequency": "daily",
+    "first": "1986-01-02",
+    "last": "2026-12-02",
+    "count": 10229,
+    "last_full_month": "2026-11"
+   },
+   "BAMLH0A0HYM2": {
+    "file": "fred_BAMLH0A0HYM2.csv",
+    "frequency": "daily",
+    "first": "2023-12-04",
+    "last": "2026-12-02",
+    "count": 786,
+    "last_full_month": "2026-11"
+   },
+   "BAMLC0A0CM": {
+    "file": "fred_BAMLC0A0CM.csv",
+    "frequency": "daily",
+    "first": "2023-12-04",
+    "last": "2026-12-02",
+    "count": 785,
+    "last_full_month": "2026-11"
+   },
+   "SHILLER_CAPE": {
+    "file": "shiller_ie_data.xls",
+    "frequency": "monthly",
+    "first": "1881-01",
+    "last": "2026-11",
+    "count": 1751,
+    "last_full_month": "2026-11"
+   },
+   "FF_MKT_RF": {
+    "file": "french_factors.zip",
+    "frequency": "monthly",
+    "first": "1926-07",
+    "last": "2026-09",
+    "count": 1203,
+    "last_full_month": "2026-09"
+   },
+   "FF_RF": {
+    "file": "french_factors.zip",
+    "frequency": "monthly",
+    "first": "1926-07",
+    "last": "2026-09",
+    "count": 1203,
+    "last_full_month": "2026-09"
+   }
+  },
+  "note": "Monthly averages of daily series; the current month is left out of macro_monthly.csv. macro_mtd.csv holds its daily values so far."
+ },
+ "signals": {
+  "real_rate": {
+   "file": "real_rate.csv",
+   "rows": 4584,
+   "first_month": "1962-01",
+   "last_full_month": "2026-09",
+   "inputs_last_month": {
+    "DGS10": "2026-11",
+    "CPIAUCSL": "2026-10",
+    "CPILFESL": "2026-10"
+   },
+   "provisional": null,
+   "sha256": "bccd0c6385da8cddb9d5dd69b0593ed766d451d32576a520f11a135a66730dbb"
+  },
+  "breakeven": {
+   "file": "breakeven.csv",
+   "rows": 1230,
+   "first_month": "2003-01",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "DGS10": "2026-11",
+    "DFII10": "2026-11"
+   },
+   "provisional": null,
+   "sha256": "1d7380ce6482d64f643ba72c07160c815a89ec37f17be22998d09d0b89745eec"
+  },
+  "term_premium": {
+   "file": "term_premium.csv",
+   "rows": 2010,
+   "first_month": "1990-01",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "THREEFYTP10": "2026-11"
+   },
+   "provisional": null,
+   "sha256": "a63c460c2db9e93dfff85208436880b89b3a4ca8be2194a57b2c85a86f2cfebd"
+  },
+  "erp": {
+   "file": "erp.csv",
+   "rows": 3690,
+   "first_month": "1962-01",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "SHILLER_CAPE": "2026-11",
+    "DGS10": "2026-11"
+   },
+   "provisional": null,
+   "cape_month": "2026-11",
+   "sha256": "b4dce8b86259fcd018c215ca4f02e2eefdff40ed439286e08076d1394ed7291f"
+  },
+  "volatility": {
+   "file": "volatility.csv",
+   "rows": 2358,
+   "first_month": "1990-01",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "VIXCLS": "2026-11"
+   },
+   "provisional": null,
+   "sha256": "5df25b9c3d12d97a2644b7d0c89c50fb39bfe7073f8db58a078969597fa92753"
+  },
+  "momentum": {
+   "file": "momentum.csv",
+   "rows": 8139,
+   "first_month": "1927-06",
+   "last_full_month": "2026-09",
+   "inputs_last_month": {
+    "FF_MKT_RF": "2026-09",
+    "FF_RF": "2026-09"
+   },
+   "provisional": null,
+   "sha256": "b0b094ce27a4357f5cc99df6f314669cdc396dc1d9e02a6094d2b5ac9147f1ec"
+  },
+  "yield_curve": {
+   "file": "yield_curve.csv",
+   "rows": 4639,
+   "first_month": "1976-06",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "DGS10": "2026-11",
+    "DGS2": "2026-11"
+   },
+   "provisional": null,
+   "sha256": "9e3d574270f94a96ef74c5dbb81b2006a5987047549d64cea6d56836c1f4f4e8"
+  },
+  "credit": {
+   "file": "credit.csv",
+   "rows": 2250,
+   "first_month": "1986-01",
+   "last_full_month": "2026-11",
+   "inputs_last_month": {
+    "BAA10Y": "2026-11"
+   },
+   "provisional": null,
+   "sha256": "9331744619d1c0470a263c7869376dc7bf7ab5971be2e0b507153b5d77f4c279"
+  }
+ },
+ "approval": null,
+ "validated": false
+}
