@@ -30,7 +30,11 @@ class ZScore(unittest.TestCase):
         mu = 4.0
         sd = math.sqrt(sum((v - mu) ** 2 for v in s) / 5)
         self.assertAlmostEqual(z.iloc[-1], (10.0 - mu) / sd)
-        self.assertTrue(z.iloc[:4].isna().all())
+        # Calendar window from the first month (Team 4 item 4): 4 of 5 months is 80%, so month 4 is scored
+        # on the months it has; months 1-3 have too few.
+        self.assertTrue(z.iloc[:3].isna().all())
+        sd4 = math.sqrt(sum((v - 2.5) ** 2 for v in (1.0, 2.0, 3.0, 4.0)) / 4)
+        self.assertAlmostEqual(z.iloc[3], (4.0 - 2.5) / sd4)
 
     def test_downside_uses_months_below_the_mean_over_all_months(self):
         s = pd.Series([1.0, 2.0, 3.0, 4.0, 10.0])
@@ -109,6 +113,56 @@ def write_macro(path, n=150, cpi_gap=None):
         rows.append([p, "FF_RF", 0.002, "french_ff3_factors"])
     pd.DataFrame(rows, columns=["period", "series_id", "value", "source_id"]).to_csv(path, index=False)
     return ps
+
+
+def write_daily(path, period, dates, values):
+    """macro_mtd.csv: one row per series and day, each series constant over the days."""
+    rows = [[period, sid, d, v, "fred"] for sid, v in values.items() for d in dates]
+    pd.DataFrame(rows, columns=me.MTD_COLUMNS).to_csv(path, index=False)
+
+
+class EdgeCases(unittest.TestCase):
+    """Team 4 item 4: windows from the first month, constant windows, momentum on constant returns."""
+
+    def series(self, n):
+        return pd.Series([0.01 * ((k * 7) % 11) for k in range(n)], index=months("2000-01", n))
+
+    def test_coverage_counts_calendar_months_from_the_series_start(self):
+        for window, ok, short in ((120, 96, 95), (36, 29, 28)):
+            self.assertTrue(math.isfinite(me.zscore(self.series(ok), window).iloc[-1]), (window, ok))
+            self.assertTrue(math.isfinite(me.percentile(self.series(ok), window).iloc[-1]), (window, ok))
+            self.assertEqual(me.zscore(self.series(ok), window).notna().sum(), 1, (window, ok))
+            self.assertTrue(me.zscore(self.series(short), window).isna().all(), (window, short))
+            self.assertTrue(me.percentile(self.series(short), window).isna().all(), (window, short))
+
+    def test_constant_window_gives_no_score(self):
+        s = pd.Series([0.005] * 130, index=months("2010-01", 130))
+        self.assertTrue(me.zscore(s, 120).isna().all())
+        self.assertTrue(me.zscore(s, 120, downside=True).isna().all())
+
+    def test_constant_returns_export_no_infinity(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            write_macro(d / "m.csv")
+            m = pd.read_csv(d / "m.csv")
+            m.loc[m.series_id == "FF_MKT_RF", "value"] = 0.008   # with FF_RF 0.002: 1% every month
+            m.to_csv(d / "m.csv", index=False)
+            mom = me.build(d / "m.csv", "x")["momentum"]
+            self.assertTrue(all(math.isfinite(float(r[3])) for r in mom))
+            self.assertFalse([r for r in mom if r[2].startswith("risk_adjusted") or r[2] == "z_score"])
+            self.assertTrue([r for r in mom if r[2] == "level"])  # the 12-month return itself still shows
+            me.write({"momentum": mom}, d / "out")
+            self.assertNotIn("inf", (d / "out" / "momentum.csv").read_text().lower())
+
+    def test_infinite_value_is_an_error_not_output(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            write_macro(d / "m.csv")
+            m = pd.read_csv(d / "m.csv")
+            m.loc[m.series_id == "SHILLER_CAPE", "value"] = 0.0   # 1 / CAPE would be infinite
+            m.to_csv(d / "m.csv", index=False)
+            with self.assertRaises(me.EngineError):
+                me.build(d / "m.csv", "x")
 
 
 class Build(unittest.TestCase):
@@ -234,19 +288,47 @@ class MonthToDate(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def write_mtd(self, days=6, vix=30.0):
+    def write_mtd(self, days=6, vix=30.0, path=None):
         through = self.cur + "-09"
-        rows = [[self.cur, sid, v, "fred", days, through] for sid, v in
-                (("DGS10", 0.05), ("DGS2", 0.02), ("DFII10", 0.02), ("VIXCLS", vix), ("THREEFYTP10", 0.006), ("BAA10Y", 0.02))]
-        pd.DataFrame(rows, columns=me.MTD_COLUMNS).to_csv(self.d / "mtd.csv", index=False)
+        write_daily(path or self.d / "mtd.csv", self.cur, [f"{self.cur}-{d:02d}" for d in range(10 - days, 10)],
+                    {"DGS10": 0.05, "DGS2": 0.02, "DFII10": 0.02, "VIXCLS": vix, "THREEFYTP10": 0.006, "BAA10Y": 0.02})
         return through
 
     def test_parse_fred_mtd(self):
         text = "observation_date,DGS10\n2026-10-30,4.0\n2026-11-02,5.0\n2026-11-03,.\n2026-11-04,5.2\n"
-        row = me.parse_fred_mtd(text, "DGS10", "2026-11")
-        self.assertAlmostEqual(row[2], 0.051)
-        self.assertEqual(row[4:], [2, "2026-11-04"])
-        self.assertIsNone(me.parse_fred_mtd(text, "DGS10", "2026-12"))
+        rows = me.parse_fred_mtd(text, "DGS10", "2026-11")
+        self.assertEqual([r[2] for r in rows], ["2026-11-02", "2026-11-04"])  # daily, gaps left out
+        self.assertAlmostEqual(rows[0][3], 0.05)
+        self.assertAlmostEqual(rows[1][3], 0.052)
+        self.assertEqual(me.parse_fred_mtd(text, "DGS10", "2026-12"), [])
+
+    def test_one_cutoff_for_all_inputs(self):
+        """Team 4 item 7: DGS10 has 8 December, DFII10 stops on 7 December. The breakeven reading is
+        dated 7 December and uses no 8 December value: 4% - 2% = 2%, not (5 x 4% + 10%) / 6 - 2% = 3%."""
+        cur = self.cur
+        days = [f"{cur}-{d:02d}" for d in (1, 2, 3, 4, 7)]
+        rows = [[cur, "DGS10", d, 0.04, "fred"] for d in days] + [[cur, "DGS10", f"{cur}-08", 0.10, "fred"]]
+        rows += [[cur, "DFII10", d, 0.02, "fred"] for d in days]
+        rows += [[cur, "DGS2", d, 0.03, "fred"] for d in days + [f"{cur}-08"]]
+        pd.DataFrame(rows, columns=me.MTD_COLUMNS).to_csv(self.d / "mtd.csv", index=False)
+        files = me.build(self.d / "m.csv", "x", mtd_path=self.d / "mtd.csv")
+        be = {r[2]: r for r in files["breakeven"] if len(r[0]) == 10}
+        self.assertEqual(be["level"][0], f"{cur}-07")
+        self.assertAlmostEqual(float(be["level"][3]), 0.02, places=9)
+        self.assertEqual(float(be["mtd_days"][3]), 5)
+        # The curve has both legs through 8 December, so it is dated 8 December with all six days,
+        # and its 3-month leg moves use the same days.
+        yc = {r[2]: r for r in files["yield_curve"] if len(r[0]) == 10}
+        self.assertEqual(yc["level"][0], f"{cur}-08")
+        self.assertAlmostEqual(float(yc["level"][3]), (5 * 0.04 + 0.10) / 6 - 0.03, places=9)
+        self.assertAlmostEqual(float(yc["chg_3m_10y"][3]), 0.05 - (0.03 + 0.0001 * (len(self.ps) - 3)), places=6)
+        self.assertEqual(float(yc["mtd_days"][3]), 6)
+
+    def test_old_month_to_date_format_is_refused(self):
+        pd.DataFrame([[self.cur, "DGS10", 0.05, "fred", 6, self.cur + "-09"]],
+                     columns=["period", "series_id", "value", "source_id", "n_days", "through"]).to_csv(self.d / "mtd.csv", index=False)
+        with self.assertRaises(me.EngineError):
+            me.build(self.d / "m.csv", "x", mtd_path=self.d / "mtd.csv")
 
     def test_provisional_rows_are_scored_like_a_month(self):
         through = self.write_mtd()
@@ -298,9 +380,8 @@ class Manifest(unittest.TestCase):
         self.ps = write_macro(self.d / "macro_monthly.csv")
         self.cur = str(pd.Period(self.ps[-1], "M") + 1)
         self.through = self.cur + "-09"
-        rows = [[self.cur, sid, v, "fred", 6, self.through] for sid, v in
-                (("DGS10", 0.05), ("DGS2", 0.02), ("DFII10", 0.02), ("VIXCLS", 30.0), ("THREEFYTP10", 0.006), ("BAA10Y", 0.02))]
-        pd.DataFrame(rows, columns=me.MTD_COLUMNS).to_csv(self.d / "macro_mtd.csv", index=False)
+        write_daily(self.d / "macro_mtd.csv", self.cur, [f"{self.cur}-{d:02d}" for d in range(4, 10)],
+                    {"DGS10": 0.05, "DGS2": 0.02, "DFII10": 0.02, "VIXCLS": 30.0, "THREEFYTP10": 0.006, "BAA10Y": 0.02})
         (self.d / "pull_info.json").write_text(json.dumps({"release_id": "public_x", "files": {}, "series": {}}))
         self.env = mock.patch.dict(os.environ, {"GITHUB_RUN_ID": ""})
         self.env.start()
@@ -329,7 +410,8 @@ class Manifest(unittest.TestCase):
             self.assertEqual(info["rows"], len((out / f"{ent}.csv").read_text().splitlines()) - 1, ent)
         vol = man["signals"]["volatility"]
         self.assertEqual(vol["last_full_month"], self.ps[-1])
-        self.assertEqual(vol["provisional"], {"date": self.through, "mtd_days": 6, "inputs_through": {"VIXCLS": self.through}})
+        self.assertEqual(vol["provisional"], {"date": self.through, "mtd_days": 6, "inputs_through": {"VIXCLS": self.through},
+                                              "inputs_days": {"VIXCLS": 6}, "left_out_after_cutoff": {"VIXCLS": 0}})
         self.assertIsNone(man["signals"]["real_rate"]["provisional"])  # monthly inputs only
         self.assertEqual(man["signals"]["erp"]["cape_month"], self.ps[-1])
         self.assertEqual(man["signals"]["credit"]["inputs_last_month"], {"BAA10Y": self.ps[-1]})  # ICE left out

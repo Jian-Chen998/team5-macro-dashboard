@@ -82,7 +82,8 @@ ENGINES = {
 }
 MIN_COVERAGE = 0.8  # share of a Z-score window's months that must have data
 MIN_MTD_DAYS = 5    # trading days needed before a month-to-date reading is shown
-MTD_COLUMNS = ["period", "series_id", "value", "source_id", "n_days", "through"]
+# macro_mtd.csv keeps this month's daily values, so each signal can cut its inputs at one common date.
+MTD_COLUMNS = ["period", "series_id", "date", "value", "source_id"]
 HEADER = ["date", "entity", "metric", "value", "unit", "release_id", "data_status", "validated"]
 
 
@@ -159,21 +160,17 @@ DAILY_SERIES = {"DGS10", "DGS2", "DFII10", "VIXCLS", "THREEFYTP10", "BAA10Y", "B
 
 
 def parse_fred_mtd(text, series_id, current):
-    """Average of the daily values so far in the current, unfinished month, with the number
-    of days and the last date. None when the month has no data yet."""
+    """The daily values so far in the current, unfinished month, one row per day, in decimals for
+    percent series. They stay daily until a signal combines them (see provisional_rows)."""
     df = pd.read_csv(io.StringIO(text))
     date_col, val_col = df.columns[0], df.columns[1]
     df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
     df = df.dropna(subset=[val_col])
     d = pd.to_datetime(df[date_col])
-    cur = df[d.dt.to_period("M").astype(str) == current]
-    if cur.empty:
-        return None
-    v = cur[val_col].mean()
-    if series_id in PERCENT_SERIES:
-        v = v / 100.0
-    through = pd.to_datetime(cur[date_col]).max().strftime("%Y-%m-%d")
-    return [current, series_id, v, "fred", len(cur), through]
+    cur = d.dt.to_period("M").astype(str) == current
+    scale = 100.0 if series_id in PERCENT_SERIES else 1.0
+    return [[current, series_id, t.strftime("%Y-%m-%d"), float(v) / scale, "fred"]
+            for t, v in zip(d[cur], df.loc[cur, val_col])]
 
 
 def shiller_period(x):
@@ -261,9 +258,7 @@ def fetch(raw_dir, today=None):
                        **fred_coverage(text)}
         print(f"  FRED {sid}: {len(frames[-1])} months")
         if sid in DAILY_SERIES:
-            row = parse_fred_mtd(text, sid, current)
-            if row:
-                mtd.append(row)
+            mtd.extend(parse_fred_mtd(text, sid, current))
     link = shiller_link(_get(SHILLER_PAGE).decode("utf-8", "replace"))
     xls = raw / "shiller_ie_data.xls"
     keep(xls.name, _get(link), link)
@@ -288,7 +283,7 @@ def fetch(raw_dir, today=None):
             "sources": {"fred": list(FRED_SERIES), "shiller": link, "french": FRENCH_URL},
             "files": files, "series": series,
             "note": "Monthly averages of daily series; the current month is left out of "
-                    "macro_monthly.csv. macro_mtd.csv holds its month-to-date averages."}
+                    "macro_monthly.csv. macro_mtd.csv holds its daily values so far."}
     (raw / "pull_info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(f"wrote {path} ({len(out):,} rows), release id {info['release_id']}")
     return path
@@ -309,25 +304,43 @@ def zscore(s, window, downside=False):
     with N the number of months in the window that have data. A month gets a score only when
     it has a value itself and at least MIN_COVERAGE of the window's months have data; missing
     months are skipped, never filled. (BLS published no CPI for October 2025, for example.)
+
+    The window is calendar months: months before the series starts count as missing, so the
+    first months of a series can be scored once 80% of their window has data (96 of 120 or 29 of
+    36). Sums are exact (math.fsum) around the mean. A constant window has no spread, so it gives
+    no score, and nothing non-finite is ever returned.
     """
     vals = s.to_numpy(dtype=float)
     out = [float("nan")] * len(vals)
-    need = math.ceil(MIN_COVERAGE * window)
-    for i in range(window - 1, len(vals)):
-        if math.isnan(vals[i]):
+    need = coverage_needed(window)
+    for i in range(len(vals)):
+        if not math.isfinite(vals[i]):
             continue
-        w = [v for v in vals[i - window + 1:i + 1] if not math.isnan(v)]
-        if len(w) < need:
+        w = window_values(vals, i, window)
+        if len(w) < need or max(w) == min(w):
             continue
         n = len(w)
-        mu = sum(w) / n
+        mu = math.fsum(w) / n
+        dev = [v - mu for v in w]
         if downside:
-            sd = math.sqrt(sum((v - mu) ** 2 for v in w if v < mu) / n)
+            sd = math.sqrt(math.fsum(d * d for d in dev if d < 0) / n)   # divisor n: all months (memo)
         else:
-            sd = math.sqrt(sum((v - mu) ** 2 for v in w) / n)
-        if sd > 0:
-            out[i] = (vals[i] - mu) / sd
+            sd = math.sqrt(math.fsum(d * d for d in dev) / n)
+        if sd > 0 and math.isfinite(sd):
+            z = (vals[i] - mu) / sd
+            if math.isfinite(z):
+                out[i] = z
     return pd.Series(out, index=s.index)
+
+
+def coverage_needed(window):
+    """Months with data a window needs: 80%, rounded up (96 of 120, 29 of 36)."""
+    return math.ceil(round(MIN_COVERAGE * window, 9))
+
+
+def window_values(vals, i, window):
+    """The finite values of the `window` calendar months ending with month i."""
+    return [v for v in vals[max(0, i - window + 1):i + 1] if math.isfinite(v)]
 
 
 def load_macro(path):
@@ -366,7 +379,10 @@ def engine_levels(w, market=None):
     growth = (1 + mkt)
     r12 = growth.rolling(12, min_periods=12).apply(lambda x: x.prod(), raw=True) - 1
     r3 = growth.rolling(3, min_periods=3).apply(lambda x: x.prod(), raw=True) - 1
-    vol = mkt.rolling(12, min_periods=12).std(ddof=1) * math.sqrt(12)
+    roll = mkt.rolling(12, min_periods=12)
+    vol = roll.std(ddof=1) * math.sqrt(12)
+    # Ratios divide only by a finite, positive volatility: 12 equal monthly returns have none.
+    vol = vol.where((roll.max() != roll.min()) & (vol > 0) & vol.map(math.isfinite))
     out = {
         "real_rate": {"level": g("DGS10") - infl, "level_core": g("DGS10") - core},
         "breakeven": {"level": g("DGS10") - g("DFII10")},
@@ -390,13 +406,14 @@ EXTRA_UNITS = {"level_core": "decimal", "risk_adjusted_12m": "ratio", "risk_adju
 
 
 def percentile(s, window):
+    """Share of the window's months with data at or below this one. Same window rules as zscore."""
     vals = s.to_numpy(dtype=float)
     out = [float("nan")] * len(vals)
-    need = math.ceil(MIN_COVERAGE * window)
-    for i in range(window - 1, len(vals)):
-        if math.isnan(vals[i]):
+    need = coverage_needed(window)
+    for i in range(len(vals)):
+        if not math.isfinite(vals[i]):
             continue
-        w = [v for v in vals[i - window + 1:i + 1] if not math.isnan(v)]
+        w = window_values(vals, i, window)
         if len(w) >= need:
             out[i] = sum(1 for v in w if v <= vals[i]) / len(w)
     return pd.Series(out, index=s.index)
@@ -404,6 +421,14 @@ def percentile(s, window):
 
 # ICE BofA data has its own terms of use, so the public files leave these metrics out.
 NOT_PUBLIC = {"hy_oas", "ig_oas"}
+
+
+def finite_text(v, where):
+    """A value as written to the files. An infinite value is an error, never output."""
+    v = float(v)
+    if not math.isfinite(v):
+        raise EngineError(f"{where}: {v} is not a finite number")
+    return f"{v:.6g}"
 
 
 def build(macro_path, release_id, team1_release=None, public=False, mtd_path=None):
@@ -447,7 +472,7 @@ def build(macro_path, release_id, team1_release=None, public=False, mtd_path=Non
                 if pd.isna(v):
                     continue
                 unit = "sd" if metric.startswith("z_score") else (EXTRA_UNITS.get(metric) or cfg["unit"])
-                rows.append([p, ent, metric, f"{float(v):.6g}", unit, rel, status, "FALSE"])
+                rows.append([p, ent, metric, finite_text(v, f"{ent} {metric} {p}"), unit, rel, status, "FALSE"])
         if mtd is not None and ent in PROVISIONAL:
             rows += provisional_rows(ent, cfg, mets["level"], w, mtd, rel)
         files[ent] = rows
@@ -467,35 +492,50 @@ PROVISIONAL = {
 
 
 def load_mtd(path):
-    df = pd.read_csv(path, dtype={"period": str, "series_id": str, "through": str})
+    """macro_mtd.csv -> {series_id: its daily rows this month, by date}."""
+    df = pd.read_csv(path, dtype={"period": str, "series_id": str, "date": str})
     if df.empty:
         return {}
     if not set(MTD_COLUMNS) <= set(df.columns):
-        raise EngineError(f"{path}: needs columns {MTD_COLUMNS}")
+        raise EngineError(f"{path}: needs columns {MTD_COLUMNS}, one row per day (run fetch again)")
     if df.period.nunique() != 1:
         raise EngineError(f"{path}: month-to-date rows must all be for one month")
-    return {r.series_id: r for r in df.itertuples()}
+    if df.duplicated(["series_id", "date"]).any():
+        raise EngineError(f"{path}: duplicate (series_id, date) rows")
+    if not df.value.map(lambda v: math.isfinite(float(v))).all():
+        raise EngineError(f"{path}: every value must be a finite number")
+    return {sid: g.sort_values("date").reset_index(drop=True) for sid, g in df.groupby("series_id")}
+
+
+def mtd_cut(mtd, inputs):
+    """One cutoff for all of a signal's inputs: the earliest last day among them. Each input keeps
+    only its days up to the cutoff, so a reading dated with the cutoff uses no later data."""
+    cutoff = min(mtd[s].date.max() for s in inputs)
+    return cutoff, {s: mtd[s][mtd[s].date <= cutoff] for s in inputs}
 
 
 def provisional_rows(ent, cfg, level, w, mtd, release):
-    """Rows for this month so far, dated with the last day of data (YYYY-MM-DD).
+    """Rows for this month so far, dated with the common cutoff of the signal's inputs (YYYY-MM-DD).
 
-    The reading is scored like a month: against the window of months ending with this one,
-    with this month's value taken from the month-to-date average. `mtd_days` (trading days in
-    the average) marks the reading as provisional on the dashboard."""
+    Every input is cut at that date before averaging (mtd_cut), so the mean of each input, the
+    trading-day count and the curve's 3-month moves all stop at the date shown. The reading is
+    scored like a month: against the window of months ending with this one, with this month's
+    value taken from the month-to-date average. `mtd_days` (the fewest trading days among the
+    inputs) marks the reading as provisional on the dashboard."""
     inputs, f = PROVISIONAL[ent]
     if not all(s in mtd for s in inputs):
         return []
-    days = min(int(mtd[s].n_days) for s in inputs)
+    through, cut = mtd_cut(mtd, inputs)
+    days = min(len(cut[s]) for s in inputs)
     if days < MIN_MTD_DAYS:
         return []
-    period = mtd[inputs[0]].period
+    period = mtd[inputs[0]].period.iloc[0]
     if not level.dropna().empty and period <= level.dropna().index.max():
         raise EngineError(f"month-to-date period {period} is not after the last full month")
-    through = min(mtd[s].through for s in inputs)
     if ent == "erp" and ("SHILLER_CAPE" not in w or w["SHILLER_CAPE"].dropna().empty):
         return []
-    value = f({s: float(mtd[s].value) for s in inputs}, w)
+    means = {s: math.fsum(cut[s].value) / len(cut[s]) for s in inputs}
+    value = f(means, w)
     s = level.reindex(monthly_index(level.index.min(), period))
     s.loc[period] = value
     i = len(s) - 1
@@ -510,14 +550,14 @@ def provisional_rows(ent, cfg, level, w, mtd, release):
         back = str(pd.Period(period, "M") - 3)
         for sid, metric in (("DGS10", "chg_3m_10y"), ("DGS2", "chg_3m_2y")):
             past = w[sid].get(back, float("nan")) if sid in w else float("nan")
-            cols[metric] = float(mtd[sid].value) - past
+            cols[metric] = means[sid] - past
     cols["mtd_days"] = days
     rows = []
     for metric, v in cols.items():
         if pd.isna(v):
             continue
         unit = "sd" if metric.startswith("z_score") else ("days" if metric == "mtd_days" else (EXTRA_UNITS.get(metric) or cfg["unit"]))
-        rows.append([through, ent, metric, f"{float(v):.6g}", unit, release, "real", "FALSE"])
+        rows.append([through, ent, metric, finite_text(v, f"{ent} {metric} {through}"), unit, release, "real", "FALSE"])
     return rows
 
 
@@ -606,8 +646,11 @@ def signal_info(files, w, mtd, public, team1):
                                          for s in ins}
         if prov:
             days = next(r[3] for r in rows if r[0] == prov[-1] and r[2] == "mtd_days")
-            info["provisional"] = {"date": prov[-1], "mtd_days": int(float(days)),
-                                   "inputs_through": {s: mtd[s].through for s in PROVISIONAL[ent][0]}}
+            cutoff, cut = mtd_cut(mtd, PROVISIONAL[ent][0])
+            info["provisional"] = {"date": cutoff, "mtd_days": int(float(days)),
+                                   "inputs_through": {s: c.date.max() for s, c in cut.items()},
+                                   "inputs_days": {s: len(c) for s, c in cut.items()},
+                                   "left_out_after_cutoff": {s: int((mtd[s].date > cutoff).sum()) for s in cut}}
         else:
             info["provisional"] = None
         if ent == "erp" and "SHILLER_CAPE" in w and w["SHILLER_CAPE"].notna().any():
